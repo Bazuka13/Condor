@@ -28,7 +28,7 @@ from scipy import stats  # noqa: E402
 
 from analyse_ibm_job import CheckFailed, _boot_fidelities, _ceiling, _measured_map, _noiseless_distribution  # noqa: E402
 from hw3_circuits import ideal_distribution, uniform_fidelity  # noqa: E402
-from hw3_run import DIR, identity  # noqa: E402
+from hw3_run import DIR, identity, reject_collapsed  # noqa: E402
 from scripts.expanded_set import expanded_set  # noqa: E402
 from scripts.week3_common import write_csv  # noqa: E402
 
@@ -101,6 +101,7 @@ def analyse(directory):
         pubs = job["pubs"]
         if stored["source"] != source or not len(circuits) == len(stored["counts"]) == len(pubs):
             raise CheckFailed(f"{job['job_id']}: files do not belong together")
+        reject_collapsed(stored["counts"], job["job_id"])
         ideals = {p["circuit"]: ideal_distribution(builders[p["circuit"]]()) for p in pubs}
         checks = [check_pub(i, c, pubs, ideals[pubs[i]["circuit"]]) for i, c in enumerate(circuits)]     # all, before any score
         scored = {}

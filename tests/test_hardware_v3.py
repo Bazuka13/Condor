@@ -165,3 +165,41 @@ def test_the_wider_interval_is_quoted():
     assert r["mean"] == pytest.approx(0.005) and (r["pairs"], r["distinct_problems"]) == (4, 3)
     widths = [i[1] - i[0] for i in (r["t_interval"], r["bootstrap_interval"])]
     assert r["high"] - r["low"] == pytest.approx(max(widths))
+
+
+@pytest.mark.parametrize("counts", [{"000": 4000}, {"000": 3760, "001": 240}, {"101": 4000}, {}])
+def test_collapsed_counts_are_rejected(counts):
+    """All zeros, the 94% zeros the simulator fault produces, any other single outcome, no counts."""
+    with pytest.raises(SystemExit, match="REJECTED"):
+        run.reject_collapsed([{"000": 500, "111": 500}, counts], "job")
+
+
+def test_ordinary_counts_pass_the_guard():
+    run.reject_collapsed([{"000": 500, "111": 500}, {"000": 700, "001": 800, "111": 500}], "job")
+
+
+def test_rejected_counts_are_still_saved(tmp_path):
+    """A paid job's raw counts must survive the rejection."""
+    class Counts:
+        def get_counts(self):
+            return {"00": 4000}
+    result = [type("Pub", (), {"data": type("Data", (dict,), {"c": Counts()})(c=None)})()]
+    with pytest.raises(SystemExit, match="REJECTED"):
+        run.save_results(str(tmp_path), "job", [QuantumCircuit(1)], result, "HARDWARE")
+    with open(tmp_path / "job_counts.json", encoding="utf-8") as f:
+        assert json.load(f)["counts"] == [{"00": 4000}]
+
+
+def test_no_planned_circuit_could_trip_the_guard():
+    """The likeliest ideal outcome of every planned circuit is far below the guard's share."""
+    with open(run.PLAN, encoding="utf-8") as f:
+        planned = [e["circuit"] for family in json.load(f)["candidates"].values() for e in family]
+    builders = {e["name"]: e["build"] for e in run.expanded_set()}
+    assert len(planned) == 78
+    assert max(max(analyse.ideal_distribution(builders[name]()).values()) for name in planned) < 0.15 + 5e-3
+
+
+def test_the_dry_run_sends_one_circuit_per_call():
+    """Several circuits in one simulator call can come back wrong (KNOWN_ISSUES K-32)."""
+    with open(run.__file__, encoding="utf-8") as f:
+        assert "[send_job([c]).result()[0] for c in circuits]" in f.read()

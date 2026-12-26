@@ -118,10 +118,12 @@ def check(circuit, routed, hw, res, label, expected):
     return dict(physical_check="passed", unitary_check=status.label)
 
 
-def candor_rows(circuit, hw, layout, beta, expected):
-    res, info, taken = candor_search(circuit, hw, layout, beta)
+def candor_rows(circuit, hw, layout, beta, expected, grid):
+    """One row per k and one for the old fallback, or, without `grid`, the frozen k = 100 only."""
+    res, info, taken = candor_search(circuit, hw, layout, beta, old_rule=grid)
     problem, checked, out = info["problem"], {}, []
-    ends = {f"k={k}": taken.best[k][1] for k in KS} | {"old fallback": taken.old} if res.fallback else {f"k={k}": None for k in KS} | {"old fallback": None}
+    settings = [f"k={k}" for k in (KS if grid else KS[-1:])] + ["old fallback"] * grid
+    ends = {s: (taken.old if s == "old fallback" else taken.best[int(s[2:])][1]) if res.fallback else None for s in settings}
     for setting, end in ends.items():
         ops = res.ops if end is None else problem.trace_ops(end)
         if tuple(ops) not in checked:
@@ -166,7 +168,7 @@ def job(which, wanted, index, cal):
         layout = layouts[kind] = layouts.get(kind) or place(kind, circuit, hw)
         common, tail = dict(described, router=router, placement=kind), dict(layout=",".join(map(str, layout)))
         if router == "candor":
-            out += [dict(common, beta=settings["beta"], **r, **tail) for r in candor_rows(circuit, hw, layout, settings["beta"], expected)]
+            out += [dict(common, beta=settings["beta"], **r, **tail) for r in candor_rows(circuit, hw, layout, settings["beta"], expected, grid=kind == "G")]
         else:
             effort = settings.get("trials", settings.get("lookahead"))
             out.append(dict(common, setting=f"{'lookahead' if router == 'tket' else 'trials'}={effort}",
@@ -206,7 +208,7 @@ def routes(which, arms, workers):
             f.write(json.dumps([key(waiting[future]), future.result()]) + "\n"); f.flush()
             if n % 50 == 0:
                 print(f"  {n}/{len(left)} after {time.perf_counter() - t0:.0f} s", flush=True)
-    every = [r for t in todo for r in done[key(t)]]
+    every = [r for t in todo for r in done[key(t)] if r["router"] != "candor" or r["placement"] == "G" or r["setting"] == "k=100"]
     for router, names in (("candor", ("candor",)), ("sabre", ("sabre", "sabre-basic")), ("tket", ("tket",))):
         path, new = f"{OUT}/{which}_{router}.csv", [r for r in every if r["router"] in names]
         if not new:

@@ -35,6 +35,7 @@ PLAN = f"{DIR}/circuits.json"
 COSTS = {"beta10": "A*-noise+comm", "beta0": "A*-hop+comm"}
 DEAD, ORDER_SEED = 0.5, 20270100
 SIMULATOR_SEED = 20270101
+COLLAPSED_SHARE = 0.5                                       # one outcome above this share: a fault, not a result
 
 
 def usable_device(backend):
@@ -145,6 +146,22 @@ def refuse_unless_ready(day, submitted):
         raise SystemExit("REFUSED: this day, or today's date, already has a job (one job per day)")
 
 
+def reject_collapsed(counts, label):
+    """Stop if one outcome holds most of the shots, all zeros above all.
+
+    In the 78 planned circuits the likeliest ideal outcome has a probability of 0.15, and noise spreads
+    outcomes out. A share above one half is a fault of the machine or of the simulator, never a
+    result (KNOWN_ISSUES K-32). Raised, not asserted, so that `python -O` keeps it.
+    """
+    for i, c in enumerate(counts):
+        if not c or sum(c.values()) == 0:
+            raise SystemExit(f"REJECTED: {label} pub {i} has no counts")
+        outcome, n = max(c.items(), key=lambda kv: kv[1])
+        if n > COLLAPSED_SHARE * sum(c.values()):
+            raise SystemExit(f"REJECTED: {label} pub {i} reads {outcome} in {n} of {sum(c.values())} shots. "
+                             "The raw counts are kept, and nothing may be scored from this job")
+
+
 def save_results(directory, job_id, circuits, result, source):
     """The executed circuits and their counts, in the same form for hardware and simulator."""
     with open(f"{directory}/{job_id}_executed.qpy", "wb") as f:
@@ -158,6 +175,7 @@ def save_results(directory, job_id, circuits, result, source):
                        counts=counts), f, indent=1)
         f.write("\n")
     print(f"wrote {job_id}_executed.qpy and {job_id}_counts.json to {directory} ({source})")
+    reject_collapsed(counts, job_id)                          # after saving: paid counts are never thrown away
 
 
 def fetch(job_id):
@@ -221,8 +239,8 @@ def main():
     sampler, circuits = SamplerV2(mode=backend), [p["native"] for p in pubs]
     send_job = lambda batch: sampler.run(batch, shots=shots)
     if simulated:
-        # One circuit per call. Several in one call can come back from the simulator as all zeros
-        # (seen on 26 December 2026; the same circuits are right on their own).
+        # One circuit per call. qiskit-aer returns wrong counts for a small circuit that follows a
+        # large one in the same call (KNOWN_ISSUES K-32, scripts/aer_batch_fault.py).
         sampler.options.simulator.seed_simulator = SIMULATOR_SEED + args.day
         result = [send_job([c]).result()[0] for c in circuits]
         record["job_id"] = f"dryrun-day{args.day}"
