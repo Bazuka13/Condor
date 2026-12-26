@@ -12,12 +12,16 @@ with a number that no rebuilt statement covers (`--uncovered`), so nothing is sk
 
 ## Result, 26 December 2026
 
-| Document | Lines with a number | Rebuilt from a file |
-|---|---:|---:|
-| `README.md` | 220 | 69 |
-| `docs/PROJECT_REPORT.md` | 428 | 175 |
+Two passes: before the fairness results were written into the documents, and after.
 
-210 statements were rebuilt and all of them match after the corrections below. The remaining lines were read one by one.
+| Document | Lines with a number | Rebuilt from a file | Before the fairness results |
+|---|---:|---:|---:|
+| `README.md` | 235 | 81 | 69 of 220 |
+| `docs/PROJECT_REPORT.md` | 477 | 208 | 175 of 428 |
+
+**255 statements were rebuilt and all of them match** after the corrections below (210 in the first pass). The fairness tables are generated and not
+typed, and every interval quoted in `FAIRNESS_EXPERIMENTS.md` (results), `FREEZE_v0.2.md` (section 2), `COST_FUNCTION_EXPERIMENT.md` (section 14) and
+decisions D-77 to D-80 is looked up in the result files by `tests/test_fairness_tables.py`. The remaining lines were read one by one.
 They are figures from other papers (listed with their reading status in `docs/REFERENCES.md`), formulas and settings,
 dates and section numbers, or repeats of a rebuilt statement in other words. The withdrawn pilot table was compared with
 the old `results.csv` in the repository root and agrees with it.
@@ -37,6 +41,16 @@ the old `results.csv` in the repository root and agrees with it.
 | Report 8.6 | Other couplers within a factor of 1.4 of the median | 1.5 |
 | Report 11, item 2 | "Fallback pairs of section 9" | Section 10.1 |
 | Report 11, item 4 | `rand_7_s1006` beyond shot noise "by two orders of magnitude" | About 10 times its interval |
+
+Corrected in the second pass, because the new results contradict the text:
+
+| Where | Was | Is |
+|---|---|---|
+| README, larger comparison; report 1 and 14 | SABRE from its own placement: "no detectable difference", "level overall" | SABRE is ahead by 2.30 SWAPs [+1.56, +3.19] |
+| README, larger comparison | The noise term gives "no detectable benefit over all rows" | True with the old fallback only. With the current one it raises predicted success |
+| README, larger comparison | CANDOR "searches for seconds" | A median of 0.52 s, 244 times SABRE's |
+| Report 14 | "No result here shows [the noise term] doing independent work" | It costs SWAPs and raises predicted success, in the model |
+| Report 10.6 and 12 | The effect of error rates on the placement "not tested" | Tested in simulation, not on hardware |
 
 ## Not in a result file
 

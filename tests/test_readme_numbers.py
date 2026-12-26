@@ -20,7 +20,7 @@ def signed(value):
     return f"{float(value):+.2f}".replace("-", "\N{MINUS SIGN}")
 
 
-# README row -> (rows, family, width) in headline.csv
+# Row of the development-set table -> (rows, family, width) in headline.csv. The README shows the fresh test set: test_fairness_tables.py
 FROZEN = {"All pairs": ("all", "ALL", "all"), "Search finished": ("finished", "ALL", "all"), "Fallback": ("fallback", "ALL", "all"),
           "QAOA": ("all", "qaoa", "all"), "Random": ("all", "random", "all"), "Random, 10 qubits": ("all", "random", "10")}
 
@@ -35,15 +35,15 @@ def headline(baseline, cell):
 def test_frozen_comparison_table(name):
     pairs, sabre_wtl, sabre = headline("SABRE", FROZEN[name])
     _, tket_wtl, tket = headline("t|ket>", FROZEN[name])
-    assert f"| {name} | {pairs} | {sabre_wtl} | {sabre} | {tket_wtl} | {tket} |" in read("README.md")
-    for document in ("docs/PROJECT_REPORT.md", "docs/FREEZE_v0.2.md", "docs/FALLBACK_EXPERIMENT.md")[:3 if name == "All pairs" else 1]:
+    assert f"| {name} | {pairs} | {sabre_wtl} | {sabre} | {tket_wtl} | {tket} |" in read("docs/FREEZE_v0.2.md")
+    for document in ("docs/PROJECT_REPORT.md", "README.md", "docs/FALLBACK_EXPERIMENT.md")[:3 if name == "All pairs" else 1]:
         assert sabre in re.sub(r"\s+", " ", read(document)), document
 
 
 def test_the_comparison_with_sabres_own_placement_is_stated_everywhere():
     for cell in (("all", "ALL", "all"), ("all", "random", "all")):
         mean = headline("SABRE, own placement", cell)[2]
-        for document in ("README.md", "docs/PROJECT_REPORT.md", "docs/FREEZE_v0.2.md", "docs/FALLBACK_EXPERIMENT.md"):
+        for document in ("README.md", "docs/PROJECT_REPORT.md", "docs/FREEZE_v0.2.md", "docs/FALLBACK_EXPERIMENT.md")[cell[1] == "random":]:
             text = re.sub(r"\s+", " ", read(document))
             assert mean[mean.index("["):] in text and mean.split(" ")[0].lstrip("+") in text, (document, mean)
 

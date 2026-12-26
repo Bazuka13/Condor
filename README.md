@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://python.org)
 [![Qiskit](https://img.shields.io/badge/Qiskit-2.6.1-6929C4?logo=ibm&logoColor=white)](https://qiskit.org)
 [![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/Tests-616%20passing-10B981?logo=pytest&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-663%20passing-10B981?logo=pytest&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Author](https://img.shields.io/badge/Author-Samarth-8B5CF6)](https://github.com/Bazuka13)
 
@@ -324,46 +324,71 @@ routing quality". **Quote both columns** (`K-20`).
 
 ### Larger comparison: 212 circuits, SABRE and t|ket⟩
 
-The tables further down cover seven circuits. This is the largest comparison: **212 circuits (168 distinct
-problems), two calibration samples each, on the 68-qubit reference device. Simulation only.** All three
-routers start from CANDOR's placement. Each number is CANDOR minus the baseline in added SWAPs, so negative
-favours CANDOR. t|ket⟩ is `pytket` 2.18.6, routing only, with bridges disabled.
+The tables further down cover seven circuits. This is the largest comparison: **a fresh test set of 212 circuits, with two
+new calibration samples each**, on the 68-qubit reference device. **Simulation only.** 210 of the circuits come from new random seeds, and the two QFT
+circuits have no seed and repeat. The configuration was fixed first and then run once on this set. Each number is CANDOR minus the baseline in added SWAPs, so
+negative favours CANDOR. t|ket⟩ is `pytket` 2.18.6, routing only, with bridges disabled.
 
-The search has a budget of 20,000 states. When it runs out, a greedy routine finishes the route and the row
-carries no A\* guarantee. That happens on 166 of the 418 pairs (39.2% of all 424 rows). These are the numbers of the
-[frozen configuration](docs/FREEZE_v0.2.md), from `results/freeze_v0.2/headline.csv`:
+**1. All routers start from CANDOR's placement:**
 
 | CANDOR's placement for all | Pairs | vs SABRE: W / T / L | mean [95% CI] | vs t\|ket⟩: W / T / L | mean [95% CI] |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **All pairs** | 418 | 212 / 150 / 56 | **−1.31 [−2.08, −0.41]** | 252 / 139 / 27 | **−2.45 [−3.16, −1.67]** |
-| Search finished | 252 | 121 / 130 / 1 | −1.69 [−2.47, −0.83] | 126 / 123 / 3 | −2.02 [−2.91, −1.01] |
-| Fallback | 166 | 91 / 20 / 55 | −0.72 [−2.00, +0.70] | 126 / 16 / 24 | −3.10 [−4.15, −1.93] |
-| QAOA | 120 | 117 / 3 / 0 | −5.11 [−5.89, −4.46] | 118 / 2 / 0 | −6.02 [−6.93, −5.31] |
-| Random | 294 | 91 / 147 / 56 | +0.26 [−0.16, +0.71] | 130 / 137 / 27 | −0.99 [−1.38, −0.63] |
-| Random, 10 qubits | 60 | 14 / 11 / 35 | **+2.58 [+1.12, +4.17]** | 31 / 15 / 14 | −0.50 [−1.57, +0.65] |
+| **All pairs** | 420 | 214 / 136 / 70 | −1.33 [−2.09, −0.45] | 253 / 123 / 44 | −2.37 [−3.06, −1.57] |
+| Search finished | 243 | 124 / 113 / 6 | −1.67 [−2.33, −0.93] | 132 / 109 / 2 | −1.98 [−2.72, −1.15] |
+| Fallback | 177 | 90 / 23 / 64 | −0.86 [−2.22, +0.65] | 121 / 14 / 42 | −2.90 [−4.05, −1.64] |
+| QAOA | 120 | 118 / 2 / 0 | −5.41 [−6.62, −4.56] | 118 / 1 / 1 | −5.94 [−7.21, −5.00] |
+| Random | 296 | 92 / 134 / 70 | +0.35 [−0.05, +0.78] | 131 / 122 / 43 | −0.90 [−1.31, −0.52] |
+| Random, 10 qubits | 60 | 8 / 27 / 25 | +2.18 [+0.90, +3.67] | 17 / 24 / 19 | +0.05 [−1.17, +1.25] |
 
-- **From the same placement CANDOR averages fewer SWAPs than both routers.** Against SABRE the gain comes from QAOA.
-  On random circuits no difference is detectable, and at 10 qubits CANDOR loses to SABRE.
-- **When SABRE chooses its own placement, the gain is gone:** CANDOR averages 0.90 more SWAPs [−0.03, +1.93] over all
-  pairs, and 2.62 more [+1.98, +3.32] on random circuits.
-- **The routers do not spend equal effort.** CANDOR searches for seconds and then completes up to 100 routes. SABRE
-  runs 5 trials.
-- **This changed on 26 December 2026.** With the earlier fallback CANDOR averaged 3.67 more SWAPs than SABRE and 2.53
-  more than t|ket⟩, all of it on fallback rows ([analysis](docs/FALLBACK_ANALYSIS.md)).
-- **The noise-weighted cost is not what produces the gain.** With the noise term switched off (β = 0) the lead over
-  t|ket⟩ on QAOA is no smaller: 5.61 SWAPs on average against 4.73. In a pre-registered test the cost raised predicted success by 0.0019 [+0.0007, +0.0039] where
-  both searches finish, and gave no detectable benefit over all rows
-  ([experiment](docs/COST_FUNCTION_EXPERIMENT.md), run with the earlier fallback).
-- **Depth improves on QAOA only:** 5.9 fewer layers than SABRE on average [−6.75, −5.08]. On random circuits CANDOR
-  needs 2.5 more [+1.55, +3.41].
+The search has a budget of 20,000 states. When it runs out, a greedy routine finishes the route and the row carries no A\*
+guarantee. That happens on 177 of the 420 pairs.
 
-SABRE is `Qiskit-Sabre-L0-decay`. The full results, the interval method and every sign change since the
+**2. The same comparison with SABRE under other conditions.** The first table alone would flatter CANDOR:
+
+| CANDOR minus SABRE, added SWAPs per circuit | Fresh test set, 420 pairs | Development set, 418 pairs |
+|---|---:|---:|
+| Same placement, SABRE at its 5 trials (**headline**) | −1.33 [−2.09, −0.45] | −1.31 [−2.08, −0.41] |
+| Same placement, same time per circuit | −1.03 [−1.80, −0.15] | −1.05 [−1.85, −0.12] |
+| Same placement, 5 candidates each | −0.68 [−1.55, +0.34] | −0.72 [−1.59, +0.28] |
+| **Each from its own placement** | +2.30 [+1.56, +3.19] | +2.01 [+1.21, +2.95] |
+| Each from its own placement, SABRE with Qiskit's level-0 heuristic | +1.21 [+0.46, +2.11] | +0.90 [−0.03, +1.93] |
+| Both from SABRE's placement | +0.21 [−0.26, +0.76] | +0.21 [−0.21, +0.70] |
+| Random circuits, same placement | +0.35 [−0.05, +0.78] | +0.26 [−0.16, +0.71] |
+| Random circuits with 10 qubits, same placement | +2.18 [+0.90, +3.67] | +2.58 [+1.12, +4.17] |
+
+- **From the same placement CANDOR adds fewer SWAPs than both routers.** Against SABRE the gain comes from QAOA. On random
+  circuits no difference is detectable, and at 10 qubits CANDOR loses to SABRE.
+- **When each router chooses its own placement, SABRE wins on SWAPs,** by 2.30 on average. SABRE's placement is better for both routers, and most
+  of CANDOR's routing advantage disappears when it starts from there. CANDOR's predicted success is still 0.135 higher
+  [+0.1093, +0.1597], because its placement looks at error rates and SABRE's does not.
+- **CANDOR is far slower.** It needs a median of 0.52 s per circuit and SABRE 2.1 ms, a factor of 244. SABRE does not catch up when it gets the
+  same time for more trials from the same placement. With 5 candidates each, CANDOR's lead is no longer resolved.
+- **The choice of configuration did not inflate the result.** It was made on another 212 circuits (168 distinct problems), the development set. The
+  gap between the two sets is −0.02 SWAPs [−1.18, +1.18]. Most QAOA graphs of the fresh set (53 of 60) repeat a structure from there; the others agree with the rest.
+- **The noise-weighted cost does not save SWAPs.** Switched off (β = 0), CANDOR's lead over SABRE is larger: −1.61 against −1.33. The
+  cost raises predicted success by 0.0203 [+0.0142, +0.0264], and by 0.0060 [+0.0038, +0.0085] on the development set
+  ([experiment](docs/COST_FUNCTION_EXPERIMENT.md)).
+- **Error rates help more when choosing the placement than in the routing:** +0.1634 [+0.1498, +0.1768] in predicted success. Scoring
+  placements this way is the idea of t|ket⟩'s authors and of Murali et al., not ours, and it is not part of the frozen configuration.
+- **Depth improves on QAOA only:** 5.4 fewer layers than SABRE on average [−6.25, −4.63]. On random circuits CANDOR
+  needs 2.8 more [+1.92, +3.78].
+
+![Added SWAPs against routing time for the three routers](results/fairness/fresh_effort_curve.png)
+
+Rules, committed before the runs, and results: [`docs/FAIRNESS_EXPERIMENTS.md`](docs/FAIRNESS_EXPERIMENTS.md). Every table:
+[`docs/FAIRNESS_TABLES.md`](docs/FAIRNESS_TABLES.md). Data: `results/fairness/`. The configuration:
+[`docs/FREEZE_v0.2.md`](docs/FREEZE_v0.2.md).
+
+**Earlier numbers.** Until 26 December 2026 a weaker fallback was used. With it CANDOR averaged 3.67 more SWAPs than SABRE and 2.53
+more than t|ket⟩ on the development set, all of it on fallback rows ([analysis](docs/FALLBACK_ANALYSIS.md)).
+
+SABRE is `Qiskit-Sabre-L0-decay`. The first comparison on the development set, the interval method and every sign change since the
 smaller sample are in [`docs/EXPANDED_SAMPLE.md`](docs/EXPANDED_SAMPLE.md), with data in `results/expanded_matrix/`.
 CANDOR's numbers there use the earlier fallback.
 
 ### Fallback rate and the original 68-row comparison
 
-This is the first 34 of the circuits above, kept because the pre-set success rule was applied to them. **It was run with
+This is the first 34 circuits of the development set, kept because the pre-set success rule was applied to them. **It was run with
 the earlier fallback, so its fallback rows are worse than what the current code gives.**
 
 The A\* search has a budget of 20,000 states. When it runs out, a greedy routine finishes the route and
@@ -691,7 +716,7 @@ candor/
 │   ├── verify.py                       # Routing legality and unitary matrix equivalence verification
 │   └── visualizer.py                   # SVG coupler graph visualizer and replay sequencer
 │
-├── tests/                              # 616 tests
+├── tests/                              # 663 tests
 │   ├── test_ablation_matrix.py         # The 2x2 over (noise-aware, commutation-aware) (fix item 14)
 │   ├── test_astar_determinism.py       # A* is bounded by states, not the clock (K-29)
 │   ├── test_baseline_naming.py         # Method registry and baseline labelling (K-8)
@@ -702,6 +727,9 @@ candor/
 │   ├── test_device_and_region.py       # Device size and region setting (K-4, K-11)
 │   ├── test_fallback.py                # Budget-exhausted runs are flagged, not reported as A* (K-2)
 │   ├── test_fallback_policies.py       # Hand-over rules; the defaults equal the frozen configuration
+│   ├── test_claim_audit.py             # Numeric statements of README and report are rebuilt from the files
+│   ├── test_fairness_analysis.py       # Statistics of the fairness experiments, on data with known answers
+│   ├── test_fairness_tables.py         # The fairness tables, and their copies in the documents, equal the files
 │   ├── test_fidelity.py                # Noisy simulation and Hellinger fidelity (K-9)
 │   ├── test_hardware_v3.py             # Preparation and analysis of the third hardware series
 │   ├── test_noise_convention.py        # Depolarizing error convention (fix item 12)
@@ -714,13 +742,20 @@ candor/
 │   ├── test_readme_numbers.py          # This README's result tables equal the committed files
 │   ├── test_references.py              # One status per bibliography entry, counts that add up
 │   ├── test_requirements.py            # requirements.txt agrees with the lock file (E-2)
+│   ├── test_scored_placement.py        # Fidelity-scored placement (measured, not the default)
 │   ├── test_tket_baseline.py           # t|ket⟩ routing and its verification; skipped without pytket
-│   └── test_verification.py            # Legality and unitary equivalence, incl. skip status (K-1, K-3)
+│   ├── test_verification.py            # Legality and unitary equivalence, incl. skip status (K-1, K-3)
+│   └── test_verify_tracked.py          # The same check for circuits spread over many device qubits
 │
 ├── scripts/
+│   ├── run_fairness.py                 # Equal effort, equal time, fresh test set, placements
+│   ├── audit_claims.py                 # Rebuilds the numeric statements of this README and of the report
 │   └── measure_restriction_gap.py      # Frontier-restriction gap measurement (K-13, fix item 17)
 │
 ├── docs/
+│   ├── FAIRNESS_EXPERIMENTS.md         # Pre-registered fairness checks, with the current headline
+│   ├── FAIRNESS_TABLES.md              # Their tables, generated from the result files
+│   ├── CLAIM_AUDIT.md                  # What the claim audit checked and corrected
 │   ├── DECISIONS.md                    # Decision log: what changed and why
 │   ├── EXPANDED_SAMPLE.md              # t|ket⟩ baseline and the 212-circuit comparison
 │   ├── FREEZE_v0.2.md                  # The frozen configuration and its final numbers
