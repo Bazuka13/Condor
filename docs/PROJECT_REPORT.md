@@ -1243,6 +1243,8 @@ else, it does not — and that boundary, not the size of the gain, is the result
 - **Bit-exact regeneration.** From a clean clone, `results/results.csv` regenerates with **0 differing
   cells outside `runtime_s` and `mem_kb`**, and 107 of 107 numeric claims checked against the
   regenerated CSV matched. `tests/test_readme_numbers.py` now checks the README's main result tables against the files.
+- **Claim audit.** `scripts/audit_claims.py` rebuilds the numeric statements of this report and of the README from the
+  result files. `docs/CLAIM_AUDIT.md` lists what it found and what was corrected on 26 December 2026.
 - **Manifest.** `results/run-manifest.txt` records the Python and Qiskit versions, backend, β, w, node
   budget, the inert time limit and the row count, and states that every fidelity and ESP value in
   `results.csv` is simulation.

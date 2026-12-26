@@ -55,7 +55,7 @@ if __name__ == "__main__":
     small = [dict(t1=100.0, t2=t2, circuits_in_one_call=sizes, method=method, result=minimal(t2, sizes, method))
              for t2 in (80.0, 150.0) for sizes, method in (([3], "automatic"), ([3, 12], "automatic"), ([12, 3], "automatic"),
                                                             ([12, 3], "statevector"), ([12, 3], "density_matrix"))]
-    real = day3([((i,), "automatic") for i in range(12)] + [(tuple(range(12)), "automatic"), ((0, 4), "statevector"), ((0, 4), "density_matrix"), ((4, 0), "automatic")])
+    real = day3([((i,), "automatic") for i in range(12)] + [(tuple(range(12)), "automatic"), ((0, 4), "statevector"), ((4, 0), "automatic")])      # a forced density matrix needs over 4 GB here
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(dict(source="SIMULATION", versions=dict(qiskit=qiskit.__version__, qiskit_aer=qiskit_aer.__version__, qiskit_ibm_runtime=qiskit_ibm_runtime.__version__),
                        minimal=small, day3_batch=real), f, indent=1)

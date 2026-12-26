@@ -5,7 +5,7 @@ Reads results/fairness/<set>_{candor,sabre,tket,timing,equal_time}.csv. Writes t
                          "SWAPs of A minus SWAPs of B": negative means that A adds fewer.
   <set>_effort.csv       the effort grid: mean SWAPs and routing time of every setting
   selection_bias.csv     fresh minus development, for the comparisons that carry the headline
-  effort_curve.png       SWAP difference against routing time (scripts/plot_fairness.py)
+  <set>_effort_curve.png SWAP difference against routing time (scripts/plot_fairness.py)
 
 Row classes are fixed by the frozen search (beta = 10, CANDOR's placement) on each set.
 Usage: python scripts/analyse_fairness.py development [fresh]
@@ -159,14 +159,16 @@ def differences(data, keys, group):
             for q, n, m, d in out]
 
 
-def effort(which, data):
-    """One row per router setting: mean SWAPs, and the routing time per pair."""
+def effort(which, data, group):
+    """One row per router setting: SWAPs against SABRE at 5 trials, and the routing time per pair."""
     times, rows = times_of(which), []
     keys = sorted(data[FROZEN])
     for router, settings in (("candor", [f"k={k}" for k in KS]), ("sabre", [f"trials={t}" for t in TRIALS]), ("tket", [f"lookahead={v}" for v in LOOKAHEADS])):
         for s in settings:
             t, table = [times[router, s][k] for k in keys], data[router, "G", "10.0" if router == "candor" else "", s]
+            ends = interval([(k, float(table[k]["swaps"]) - float(data[SABRE][k]["swaps"])) for k in keys], group)
             rows.append(dict(set=which, router=router, setting=s, pairs=len(keys), mean_swaps=round(float(np.mean([float(table[k]["swaps"]) for k in keys])), 4),
+                             **{f"minus_sabre5{e}": round(v, 6) for e, v in zip(("", "_low", "_high"), ends)},
                              median_seconds=round(float(np.median(t)), 6), mean_seconds=round(float(np.mean(t)), 6), total_seconds=round(float(np.sum(t)), 3), slowest_seconds=round(max(t), 4)))
     return rows
 
@@ -202,7 +204,7 @@ def analyse(which):
         out += [dict(set=which, **place, **row) for row in differences(data, keys, group)]
     write_csv(f"{OUT}/{which}_comparisons.csv", [{**dict.fromkeys(max(out, key=len)), **r} for r in out])
     if os.path.exists(f"{OUT}/{which}_timing.csv"):
-        write_csv(f"{OUT}/{which}_effort.csv", effort(which, data))
+        write_csv(f"{OUT}/{which}_effort.csv", effort(which, data, group))
     return data
 
 
