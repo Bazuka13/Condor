@@ -1039,3 +1039,21 @@ the reproduction check and the tag command. The tag is the owner's.
 development set. Mean ESP over all 418 pairs, β = 10 minus β = 0: +0.0060 [+0.0038, +0.0085]. The rule in
 `docs/FAIRNESS_EXPERIMENTS.md` section 9 (`1169278`) then keeps 10. It costs 0.17 SWAPs on average, and β = 0 still finishes 21 more
 searches. The decision was committed before the fresh test set was routed. Details: `docs/COST_FUNCTION_EXPERIMENT.md`, section 13.
+
+**D-77. The headline is now the fresh test set, and every document gives its limits next to it (26 Dec 2026).** The configuration was frozen
+first, then routed once on 212 new circuits and two new calibrations: −1.33 [−2.09, −0.45] SWAPs against SABRE and −2.37 [−3.06, −1.57]
+against t|ket⟩, from CANDOR's placement. The development set gave −1.31 and −2.45, so no selection bias is detectable (gap −0.02
+[−1.18, +1.18]). The set will not be used to choose anything.
+
+**D-78. The effort objection is answered, not closed (26 Dec 2026).** By the rule in `docs/FAIRNESS_EXPERIMENTS.md` section 6, CANDOR is ahead of
+SABRE at equal time (−1.03 [−1.80, −0.15]) and not at equal candidates (−0.68 [−1.55, +0.34]). Both are reported everywhere. The lead costs 244
+times SABRE's median routing time. The rule for fitting SABRE's trials to the time was changed before any result was read (section 11).
+
+**D-79. "No detectable difference" from own placements is withdrawn (26 Dec 2026).** With the same heuristic on both sides, SABRE from its own placement
+adds 2.30 fewer SWAPs than CANDOR from its own [+1.56, +3.19]. The +0.90 used until now compared with SABRE's weaker heuristic. CANDOR's
+predicted success is higher there (+0.1348), because its placement sees error rates.
+
+**D-80. The scored placement is measured and not adopted (26 Dec 2026).** It raises predicted success by 0.1444 [+0.1268, +0.1610] over the frozen
+placement, and all of that comes from the error data. This supports the claim that error data matters more at placement than in the routing. The idea is
+t|ket⟩'s and Murali et al.'s. The frozen placement does not change, as fixed before the run. Adopting it would change the headline and the prepared
+hardware series, so it is the owner's decision.

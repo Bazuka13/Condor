@@ -218,3 +218,145 @@ Each was made before the result it affects was read.
 5. **T0 and T1:** t|ket⟩ may leave up to three qubits unplaced and place them while routing. The layout it ends up with is used.
 6. **Checks on wide circuits:** a route can touch many device qubits even when the circuit has at most 10. The check now follows the
    logical qubits through the SWAPs and compares the full operators, for every route and every router.
+
+---
+
+# Results
+
+Development set routed on 26 December 2026, fresh set routed once on the same day, after the β decision was committed
+(`ac6634a`). All tables: [`FAIRNESS_TABLES.md`](FAIRNESS_TABLES.md), generated from `results/fairness/`. **Everything is simulation on
+synthetic calibrations.** Differences are CANDOR minus the baseline in added SWAPs, so negative favours CANDOR. Unless a
+sentence says otherwise, numbers are from the fresh set.
+
+| CANDOR minus SABRE, added SWAPs per circuit | Fresh test set, 420 pairs | Development set, 418 pairs |
+|---|---:|---:|
+| Same placement, SABRE at its 5 trials (**headline**) | −1.33 [−2.09, −0.45] | −1.31 [−2.08, −0.41] |
+| Same placement, same time per circuit | −1.03 [−1.80, −0.15] | −1.05 [−1.85, −0.12] |
+| Same placement, 5 candidates each | −0.68 [−1.55, +0.34] | −0.72 [−1.59, +0.28] |
+| **Each from its own placement** | +2.30 [+1.56, +3.19] | +2.01 [+1.21, +2.95] |
+| Each from its own placement, SABRE with Qiskit's level-0 heuristic | +1.21 [+0.46, +2.11] | +0.90 [−0.03, +1.93] |
+| Both from SABRE's placement | +0.21 [−0.26, +0.76] | +0.21 [−0.21, +0.70] |
+| Random circuits, same placement | +0.35 [−0.05, +0.78] | +0.26 [−0.16, +0.71] |
+| Random circuits with 10 qubits, same placement | +2.18 [+0.90, +3.67] | +2.58 [+1.12, +4.17] |
+
+## 12. Effort: ahead at equal time, not at equal candidates
+
+By the rule of section 6 this is the middle case: **CANDOR is ahead of SABRE at equal time and not at equal candidates. The effort
+objection is answered, not closed.** Both sets agree.
+
+**Why the two tests differ.** They limit different things, and the grid shows which one matters to each router.
+
+- **CANDOR's time goes into the search, not into the candidates.** Its median time is 0.52 s for every k from 1 to 100, and its
+  mean time rises from 1.110 to 1.116 s. Going from k = 100 to k = 5 saves almost nothing and costs 0.65 SWAPs. Equal candidates
+  therefore takes away work that was nearly free.
+- **SABRE gains almost nothing from more trials.** From this placement, 5 to 100 trials bring 0.27 SWAPs. Filling CANDOR's time brings
+  about 119,000 trials (median) and only 0.02 more.
+
+**What the advantage costs.** At its frozen setting CANDOR needs 244 times SABRE's median time per circuit (0.52 s against 2.1 ms) and
+485 times its mean time. On the development set the factors are 146 and 494. The lead over SABRE at 5 trials is resolved from
+k = 20 on. CANDOR is Python and SABRE is compiled Rust, so part of the factor is the language. We have not measured how much.
+
+**One limit of the equal-time test.** SABRE could only spend its time on routing from CANDOR's placement. Its best use of time is to look for
+a better placement, and with only 5 layout trials that already puts it ahead (section 14).
+
+**t|ket⟩** has no trials and no seed. Its only effort setting is the lookahead, which changes nothing from 10 to 100. CANDOR is ahead of
+it at every k, at one candidate each (−1.12 [−1.96, −0.14]) and at equal time (−2.10 [−2.81, −1.27]).
+
+![SWAPs against routing time on the fresh test set](../results/fairness/fresh_effort_curve.png)
+
+## 13. The fresh test set: no detectable selection bias
+
+| | Development | Fresh | Gap |
+|---|---:|---:|---:|
+| Against SABRE | −1.31 [−2.08, −0.41] | **−1.33 [−2.09, −0.45]** | −0.02 [−1.18, +1.18] |
+| Against t\|ket⟩ | −2.45 [−3.16, −1.67] | **−2.37 [−3.06, −1.57]** | +0.08 [−0.98, +1.18] |
+
+**The fresh number is the headline from now on.** The estimated selection bias is 0.02 SWAPs, in the unexpected direction. Its interval
+is wide: a bias of up to about 1.2 SWAPs cannot be excluded.
+
+**How fresh the set is.** Random circuits and calibrations are all new. The QAOA seeds are new too, but there are few 3-regular graphs of this size, so
+53 of the 60 graphs have the same structure as one in the development set. The 14 pairs with an unseen structure agree with the
+rest: −6.07 [−8.58, −4.00]. The four QFT pairs are the same circuits on new calibrations.
+
+The picture by family is also the same. QAOA carries the lead over SABRE (−5.41 [−6.62, −4.56]), random circuits show no
+detectable difference, and random circuits with 10 qubits lose by 2.18 [+0.90, +3.67].
+
+## 14. Placement: SABRE's is better in SWAPs, and most of our routing advantage goes with it
+
+**Both explanations of section 7 are true.**
+
+1. **SABRE's placement is better for both routers.** It saves CANDOR 2.09 SWAPs [−2.62, −1.65] and SABRE 3.63 [−4.10, −3.18].
+2. **Our routing advantage shrinks from it:** from −1.33 to +0.21 [−0.26, +0.76]. The interaction is +1.54 [+0.96, +2.11].
+
+What is left from SABRE's placement depends on the family. On QAOA CANDOR still adds 1.26 fewer SWAPs [−1.70, −0.64]. On random
+circuits it adds 0.80 more [+0.37, +1.26].
+
+**So the honest form of the result is:** each from its own placement, SABRE adds 2.30 fewer SWAPs [+1.56, +3.19]. The figure used
+until now, +0.90 [−0.03, +1.93], was read as "no detectable difference". It compared with SABRE's weaker `basic` heuristic, and on the
+fresh set even that comparison favours SABRE (+1.21 [+0.46, +2.11]).
+
+**Predicted success says the opposite.** Each from its own placement, CANDOR's is 0.135 higher [+0.1093, +0.1597], because SABRE does not look
+at error rates when it places qubits. Starting from SABRE's placement costs CANDOR 0.124 [−0.1492, −0.0984]. This is a model value, computed from the same
+error rates that CANDOR sees.
+
+**Against the earlier decomposition** (layout about 65%, passes 25%, heuristic 10%, on 29 finished pairs): the order is confirmed and the shares are
+not. Placement is again the largest part by far: it moves the comparison by 3.63 SWAPs. SABRE's heuristic is worth 1.09 here
+against 0.21 there, because these sets include the larger circuits. The passes were not tested again. The "10%" stood for
+SABRE's heuristic and not for routing in general.
+
+## 15. Error data helps at placement much more than in the routing
+
+**The claim is supported, in simulation.** Scoring placements by expected fidelity is the idea of Sivarajah et al. (t|ket⟩, [R28]) and, before them, of
+Murali et al. [R7]. We only measure it here.
+
+| Predicted success (ESP) | Development | Fresh |
+|---|---:|---:|
+| Error data in a scored placement, F − U | +0.1733 [+0.1549, +0.1892] | **+0.1634 [+0.1498, +0.1768]** |
+| Error data in t\|ket⟩'s placement, T1 − T0 | +0.0331 [+0.0189, +0.0499] | +0.0685 [+0.0530, +0.0874] |
+| Error data in the routing, β = 10 minus β = 0 | +0.0060 [+0.0038, +0.0085] | +0.0203 [+0.0142, +0.0264] |
+| First minus third | +0.1673 [+0.1488, +0.1836] | +0.1431 [+0.1309, +0.1551] |
+| Second minus third | +0.0272 [+0.0127, +0.0439] | +0.0481 [+0.0302, +0.0700] |
+
+- **The scored placement beats the frozen one** by 0.144 in ESP [+0.1268, +0.1610] and 0.46 SWAPs [−0.72, −0.21]. The gain comes from the
+  error data: the same candidates without it do no better than the frozen placement (−0.0190 [−0.0403, +0.0049]).
+- **It would not close the gap to SABRE's placement in SWAPs,** which is 2.09.
+- **t|ket⟩'s own placement points the same way,** with a smaller effect. On QAOA alone its lead over the routing effect is not resolved
+  (+0.0040 [−0.0211, +0.0308]).
+- **"Hardly helps in the routing" is too strong.** The routing effect is small but clearly above 0, and larger on the fresh calibrations.
+- **What this does not show:** ESP uses the same error rates that the placement was scored with. Whether the gain exists on hardware is open.
+
+**The frozen placement stays as it is.** This was fixed before the run. Adopting the scored placement is the owner's decision.
+
+## 16. β = 10 holds on the fresh set
+
++0.0203 [+0.0142, +0.0264] in mean ESP over all 420 pairs, 234 / 113 / 73. The effect is 0.014 larger than on the development set
+[+0.0078, +0.0208], so its size depends on the calibration. It costs 0.28 SWAPs [+0.17, +0.39], and β = 0 again finishes more
+searches (266 against 243). Details: [`COST_FUNCTION_EXPERIMENT.md`](COST_FUNCTION_EXPERIMENT.md), section 14.
+
+## 17. The expectations of section 10
+
+| Expected | Found |
+|---|---|
+| Ahead at equal candidates, by about half of 1.31 | **Half right.** The size is as expected (0.72 and 0.68), but the interval contains 0 |
+| No clear lead at equal time, possibly a loss | **Wrong.** CANDOR stays ahead. More trials bring SABRE almost nothing |
+| QAOA ahead everywhere | Right, in every comparison of the summary |
+| Gap between the sets below 0.5 SWAPs | Right: 0.02 |
+| SABRE's placement helps both, our advantage shrinks | Right |
+| β indistinguishable | **Wrong.** β = 10 is ahead in ESP on both sets |
+| F − U above 0 | Right |
+
+## 18. Reproduce
+
+```
+python scripts/fresh_set.py          # rewrites the seed list; git must show no change
+python scripts/run_fairness.py routes --set development --workers 6
+python scripts/run_fairness.py timing --set development          # three times, on an idle machine
+python scripts/run_fairness.py equal-time --set development --workers 6
+python scripts/analyse_fairness.py development fresh
+python scripts/fairness_tables.py
+python scripts/plot_fairness.py development fresh
+```
+
+The same run commands with `--set fresh` made the fresh results. `routes --set fresh` refuses to run while those exist. Times depend on the machine,
+and with them the number of trials in the equal-time runs. That number is stored for every circuit. The laptop slept from 18:50 to 22:28 during the
+routing of the fresh set. Routes do not depend on time, and the timing passes began afterwards and were not interrupted.

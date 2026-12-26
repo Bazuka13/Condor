@@ -262,3 +262,27 @@ The choice was made on the development set. The fresh test set shows whether it 
 
 Data: `results/fairness/development_candor.csv` and `development_comparisons.csv`. Reproduce with
 `python scripts/run_fairness.py routes --set development --arms beta` and `python scripts/analyse_fairness.py development`.
+
+## 14. The same comparison on the fresh test set (26 December 2026)
+
+*Added below section 13, which is unchanged. This run confirms or contradicts the choice and cannot change it.*
+
+**It holds: +0.0203 [+0.0142, +0.0264]** in mean ESP over all 420 pairs of the fresh set (new seeds, calibrations 2 and 3).
+
+| Rows | Pairs | ESP, median difference | ESP, mean difference | ESP W / T / L | SWAPs, mean | Depth, mean |
+|---|---:|---:|---:|---:|---:|---:|
+| **All** | 420 | +0.0010 [0.0000, +0.0031] | **+0.0203 [+0.0142, +0.0264]** | 234 / 113 / 73 | +0.28 [+0.17, +0.39] | +0.63 [+0.22, +1.04] |
+| Search finished | 243 | +0.0003 [0.0000, +0.0031] | +0.0253 [+0.0179, +0.0323] | 128 / 91 / 24 | +0.05 [+0.02, +0.08] | +0.23 [−0.09, +0.57] |
+| Fallback | 177 | +0.0020 [+0.0004, +0.0045] | +0.0135 [+0.0064, +0.0210] | 106 / 22 / 49 | +0.59 [+0.37, +0.84] | +1.19 [+0.40, +2.06] |
+| QAOA | 120 | +0.0042 [0.0000, +0.0206] | +0.0266 [+0.0089, +0.0388] | 77 / 9 / 34 | +0.32 [+0.14, +0.59] | +0.49 [+0.13, +0.87] |
+| Random | 296 | +0.0002 [0.0000, +0.0015] | +0.0179 [+0.0125, +0.0234] | 154 / 103 / 39 | +0.26 [+0.14, +0.40] | +0.66 [+0.14, +1.19] |
+
+- **The effect is larger than on the development set** by 0.0143 [+0.0078, +0.0208]. Its size depends on the calibration, so neither number should be
+  quoted as *the* gain.
+- **It is paid for in SWAPs and depth,** and the median pair still gains almost nothing.
+- **β = 0 again finishes more searches:** 266 against 243 of 420. Against SABRE it has the larger SWAP lead (−1.61 [−2.37, −0.72] against −1.33
+  [−2.09, −0.45]) and the smaller lead in predicted success (+0.0237 against +0.0440).
+- **Compared with placement** the effect is small: error data in a scored placement brings +0.1634
+  ([`FAIRNESS_EXPERIMENTS.md`](FAIRNESS_EXPERIMENTS.md), section 15).
+
+Data: `results/fairness/fresh_candor.csv` and `fresh_comparisons.csv`.
