@@ -163,9 +163,15 @@ def effort(which, data, group):
     """One row per router setting: SWAPs against SABRE at 5 trials, and the routing time per pair."""
     times, rows = times_of(which), []
     keys = sorted(data[FROZEN])
-    for router, settings in (("candor", [f"k={k}" for k in KS]), ("sabre", [f"trials={t}" for t in TRIALS]), ("tket", [f"lookahead={v}" for v in LOOKAHEADS])):
+    for router, settings in (("candor", [f"k={k}" for k in KS]), ("sabre", [f"trials={t}" for t in TRIALS] + ["one budget"]), ("tket", [f"lookahead={v}" for v in LOOKAHEADS] + ["one budget"])):
         for s in settings:
-            t, table = [times[router, s][k] for k in keys], data[router, "G", "10.0" if router == "candor" else "", s]
+            if s == "one budget":                             # as many trials, or lookahead values, as fill CANDOR's median time
+                if ("equal time", router, s) not in data:
+                    continue
+                table = data["equal time", router, s]
+                t = [float(table[k]["seconds_used"]) for k in keys]
+            else:
+                t, table = [times[router, s][k] for k in keys], data[router, "G", "10.0" if router == "candor" else "", s]
             ends = interval([(k, float(table[k]["swaps"]) - float(data[SABRE][k]["swaps"])) for k in keys], group)
             rows.append(dict(set=which, router=router, setting=s, pairs=len(keys), mean_swaps=round(float(np.mean([float(table[k]["swaps"]) for k in keys])), 4),
                              **{f"minus_sabre5{e}": round(v, 6) for e, v in zip(("", "_low", "_high"), ends)},
