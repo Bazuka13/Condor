@@ -197,3 +197,24 @@ Reported with it: row classes and families, SWAPs, depth, and the number of fini
 - **Fresh set:** a gap below 0.5 SWAPs.
 - **Placement:** SABRE's placement helps both routers, and our routing advantage shrinks from it.
 - **β:** indistinguishable. **F − U:** above 0.
+
+---
+
+*Everything above was committed in `1169278` before any run and has not been changed. Everything below was added later.*
+
+## 11. Changes made during the runs (26 December 2026)
+
+Each was made before the result it affects was read.
+
+1. **How SABRE's trials are fitted to the time budget (section 6).** The plan took the time per trial from the runs at 1 and 100
+   trials. SABRE needs only about 2 ms for either, so the difference between them is timing noise. Checked on ten development
+   circuits, the planned rule would have given SABRE between 0.01 s and 1.2 s where 0.3175 s was allowed. Now SABRE's trials are
+   raised until the run itself takes at least 90% of the allowed time. It starts at 100 trials, which can slightly
+   exceed very short budgets. This was found by looking at timings. No equal-time SWAP count had been written or read.
+2. **The first equal-time run was stopped and its output never written.** The laptop had been in standby for 36 minutes, and another
+   program was using the processor for part of the run. The three timing passes had finished before both.
+3. **The routes of the equal-time runs are checked after the timed part**, by parallel workers, and not between the timings.
+4. **The placement arms run only at k = 100 and with the old fallback.** The other values of k are needed only for the grid.
+5. **T0 and T1:** t|ket⟩ may leave up to three qubits unplaced and place them while routing. The layout it ends up with is used.
+6. **Checks on wide circuits:** a route can touch many device qubits even when the circuit has at most 10. The check now follows the
+   logical qubits through the SWAPs and compares the full operators, for every route and every router.

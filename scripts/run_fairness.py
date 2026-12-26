@@ -145,8 +145,8 @@ def baseline(router, circuit, hw, layout, effort):
     return qiskit_sabre_decay_route(circuit, hw, initial_layout=list(layout), trials=effort)
 
 
-def baseline_row(router, circuit, hw, layout, effort, expected):
-    res, info = baseline(router, circuit, hw, layout, effort)
+def baseline_row(router, circuit, hw, layout, effort, expected, run=None):
+    res, info = run or baseline(router, circuit, hw, layout, effort)
     assert tuple(res.l2p_init) == tuple(layout), f"{router} did not keep the placement"
     return dict(swaps=res.swaps, esp=round(res.esp, 10), noise_cost=round(res.swap_cost, 6), **depth_metrics(info["routed_qc"]),
                 **check(circuit, info["routed_qc"], hw, res, router, expected))
@@ -260,38 +260,67 @@ def times_of(which):
     return {c: {k: median(v) for k, v in rows.items()} for c, rows in found.items()}
 
 
-def equal_time(which):
+def sabre_in(circuit, hw, layout, allowed):
+    """SABRE with as many trials as fill `allowed` seconds: raised until the run itself takes at least 90% of them.
+
+    Starts at 100 trials (about 2 ms) and scales by the time just measured. Section 11 says why the planned estimate
+    from the timings at 1 and 100 trials was replaced before any equal-time run was read.
+    """
+    trials, run = 100, baseline("sabre", circuit, hw, layout, 100)
+    for _ in range(8):
+        if run[0].runtime >= 0.9 * allowed:
+            break
+        trials = max(trials + 1, int(trials * min(allowed / run[0].runtime, 100)))
+        run = baseline("sabre", circuit, hw, layout, trials)
+    return trials, run[0].runtime, run
+
+
+def tket_in(circuit, hw, layout, allowed):
+    """t|ket> with one lookahead value after another, at least one and then while the next still fits. The best route is kept."""
+    spent, best, tried = 0.0, None, 0
+    for value in PORTFOLIO:
+        if best is not None and spent + spent / tried > allowed:
+            break
+        run = baseline("tket", circuit, hw, layout, value)
+        spent, tried = spent + run[0].runtime, tried + 1
+        if best is None or run[0].swaps < best[0].swaps:
+            best = run
+    return tried, spent, best
+
+
+def checked(which, i, cal, router, layout, res, routed):
+    circuit = prepare_circuit(circuits(which)[i]["build"]())
+    return baseline_row(router, circuit, device(cal), layout, None, reference(which, i), (res, dict(routed_qc=routed)))
+
+
+def equal_time(which, workers):
+    """Timed routing first, in this one process. The routes are checked afterwards, by several workers."""
     SETS[which][2]()
     times, listed = times_of(which), SETS[which][1]()
     dev, real = times_of("development")["candor", "k=100"], {(r["circuit"]) for r in development.committed_rows() if int(r["n_2q"]) > 0}
     budget = median(v for (name, _), v in dev.items() if name in real)
     print(f"(a) one budget: {budget:.4f} s, the median of CANDOR's times on the development set")
-    out, t0 = [], time.perf_counter()
+    out, jobs, t0 = [], [], time.perf_counter()
     for cal in SETS[which][3]:
         hw = device(cal)
         for i, entry in enumerate(circuits(which)):
-            circuit, k = prepare_circuit(entry["build"]()), (entry["name"], cal)
-            layout, expected = greedy_placement(DependencyDAG(circuit, commutative=True), hw), reference(which, i)
-            one, hundred = times["sabre", "trials=1"][k], times["sabre", "trials=100"][k]
-            per_trial = max((hundred - one) / 99, 1e-6)
-            for rule, allowed in (("one budget", budget), ("same time per pair", times["candor", "k=100"][k])):
-                common = dict(describe(which, i, cal, entry, circuit), rule=rule, seconds_allowed=round(allowed, 6))
-                trials = max(1, 1 + int((allowed - one) / per_trial))
-                started = time.perf_counter()
-                used = baseline("sabre", circuit, hw, layout, trials)[0].runtime
-                out.append(dict(common, router="sabre", effort=trials, seconds_used=round(used, 6), **baseline_row("sabre", circuit, hw, layout, trials, expected)))
-                spent, best, tried = 0.0, None, 0
-                for value in PORTFOLIO:                       # at least one, then while the next still fits
-                    if best is not None and spent + spent / tried > allowed:
-                        break
-                    res = baseline("tket", circuit, hw, layout, value)[0]
-                    spent, tried = spent + res.runtime, tried + 1
-                    if best is None or res.swaps < best[0]:
-                        best = (res.swaps, value)
-                out.append(dict(common, router="tket", effort=tried, seconds_used=round(spent, 6), **baseline_row("tket", circuit, hw, layout, best[1], expected)))
-            if (i + 1) % 100 == 0:
+            circuit = prepare_circuit(entry["build"]())
+            layout = greedy_placement(DependencyDAG(circuit, commutative=True), hw)
+            for rule, allowed in (("one budget", budget), ("same time per pair", times["candor", "k=100"][entry["name"], cal])):
+                for router, spend in (("sabre", sabre_in), ("tket", tket_in)):
+                    effort, used, (res, info) = spend(circuit, hw, layout, allowed)
+                    out.append(dict(describe(which, i, cal, entry, circuit), rule=rule, seconds_allowed=round(allowed, 6), router=router, effort=effort, seconds_used=round(used, 6)))
+                    jobs.append((which, i, cal, router, layout, res, info["routed_qc"]))
+            if (i + 1) % 50 == 0:
                 print(f"  calibration {cal}: {i + 1}/{len(listed)} after {time.perf_counter() - t0:.0f} s", flush=True)
+    print(f"  timed part done after {time.perf_counter() - t0:.0f} s, checking {len(jobs)} routes", flush=True)
+    with ProcessPoolExecutor(workers) as pool:
+        out = [{**row, **found} for row, found in zip(out, pool.map(checked, *zip(*jobs), chunksize=16))]
     write_csv(f"{OUT}/{which}_equal_time.csv", out)
+    for router in ("sabre", "tket"):
+        for rule in ("one budget", "same time per pair"):
+            share = sorted(r["seconds_used"] / r["seconds_allowed"] for r in out if (r["router"], r["rule"]) == (router, rule))
+            print(f"  {router}, {rule}: time used / allowed, median {median(share):.2f}, 5% to 95% {share[len(share) // 20]:.2f} to {share[-len(share) // 20]:.2f}")
     print(f"{len(out)} rows, all checked, after {time.perf_counter() - t0:.0f} s")
 
 
@@ -327,4 +356,4 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
     {"routes": lambda: routes(args.set, args.arms, args.workers), "timing": lambda: timing(args.set),
-     "equal-time": lambda: equal_time(args.set), "check-k": check_k}[args.part]()
+     "equal-time": lambda: equal_time(args.set, args.workers), "check-k": check_k}[args.part]()

@@ -155,7 +155,7 @@ def differences(data, keys, group):
     if c("F") in data:
         out.append(("placement", "(F - U) - (beta 10 - beta 0)", "esp", (esp(*c("F")) - esp(*c("U"))) - (esp(*c("G")) - esp(*c("G", "0.0")))))
         out.append(("placement", "(T1 - T0) - (beta 10 - beta 0)", "esp", (esp(*c("T1")) - esp(*c("T0"))) - (esp(*c("G")) - esp(*c("G", "0.0")))))
-    return [dict(question=q, comparison=n, pairs=len(keys), **{f"{m}_mean{e}": round(v, 6) for e, v in zip(("", "_low", "_high"), interval(list(zip(keys, d.tolist())), group))})
+    return [dict(question=q, comparison=n, pairs=len(keys), **{f"{m}_mean{e}": "" if v is None else round(v, 6) for e, v in zip(("", "_low", "_high"), interval(list(zip(keys, d.tolist())), group))})
             for q, n, m, d in out]
 
 
