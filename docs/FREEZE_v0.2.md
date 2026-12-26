@@ -15,48 +15,76 @@ These are the defaults of `candor.route()`. They are stored as `FROZEN_V0_2` in 
 | Heuristic (`heuristic`) | `"hop"`: largest (distance − 1) over the gates that are ready | The tighter bounds are valid but bring nothing on top of the new fallback |
 | Fallback selection (`handover`) | `"best-finish"`: complete the 100 open states with the most two-qubit gates done, keep the cheapest route | Best of five pre-registered rules ([`FALLBACK_EXPERIMENT.md`](FALLBACK_EXPERIMENT.md)) |
 | k for that rule (`BEST_FINISH_K`) | 100 | Fixed before the run, no other value tried |
-| `beta` | 10 | The value every published result used. See section 5 |
+| `beta` | 10 | Chosen by a rule written before the run: +0.0060 [+0.0038, +0.0085] in ESP on the development set. The fresh set agrees (+0.0203 [+0.0142, +0.0264]). It costs 0.28 SWAPs there |
 | `weight` | 1.0 | Above 1 the search loses its guarantee |
 | `restrict_swaps` | `True` | Only SWAPs that touch a waiting gate are considered |
 | `max_nodes` | 20,000 | The only bound on the search. No time limit |
 | `placement`, `region` | `"greedy"`, `False` | Full 68-qubit device |
 
-**Seeds.** The 212 circuits and their seeds are in `results/expanded_matrix/seed_list.csv`. Each is routed on
-calibration seeds 0 and 1 of `heavy_hex(3, 3)`. The script refuses to run if a circuit no longer matches its hash in
-that list. Bootstrap seed: 20261222, 2,000 resamples. SABRE seed 42, 5 trials.
+**Seeds.** The 212 development circuits and their seeds are in `results/expanded_matrix/seed_list.csv`, routed on
+calibration seeds 0 and 1 of `heavy_hex(3, 3)`. The 212 fresh circuits are in `results/fresh_set/seed_list.csv`, routed on calibration seeds 2 and 3.
+The scripts refuse to run if a circuit no longer matches its hash in those lists. Bootstrap seed: 20261222, 2,000 resamples. SABRE seed 42, 5 trials.
 
 **Environment.** `requirements.lock.txt` on Python 3.12. The t|ket⟩ rows also need `pytket` 2.18.6, which is not in
 the lock file.
 
 ## 2. Final headline numbers
 
-212 circuits, 418 pairs with at least one two-qubit gate. SWAPs added, CANDOR minus the baseline. Negative favours
-CANDOR. From `results/freeze_v0.2/headline.csv`, made by `scripts/freeze_comparison.py` with all three routers re-run.
+**Quote these together or not at all.** Added SWAPs per circuit, CANDOR minus SABRE, mean [95% CI]. Negative favours CANDOR. The configuration was
+fixed on the development set and then run once on the fresh test set. **The fresh column is the headline.**
 
-| Rows | Pairs | Baseline (on CANDOR's placement) | W / T / L | Median [95% CI] | Mean [95% CI] |
-|---|---|---|---|---|---|
-| **All** | 418 | SABRE | 212 / 150 / 56 | −1.00 [−1.00, 0.00] | **−1.31 [−2.08, −0.41]** |
-| **All** | 418 | t\|ket⟩ | 252 / 139 / 27 | −1.00 [−2.00, −0.50] | **−2.45 [−3.16, −1.67]** |
-| Search finished | 252 | SABRE | 121 / 130 / 1 | 0.00 [−1.50, 0.00] | −1.69 [−2.47, −0.83] |
-| Search finished | 252 | t\|ket⟩ | 126 / 123 / 3 | −0.50 [−2.00, 0.00] | −2.02 [−2.91, −1.01] |
-| Fallback | 166 | SABRE | 91 / 20 / 55 | −1.00 [−2.00, 0.00] | −0.72 [−2.00, +0.70] |
-| Fallback | 166 | t\|ket⟩ | 126 / 16 / 24 | −2.00 [−4.00, −1.00] | −3.10 [−4.15, −1.93] |
+| CANDOR minus SABRE, added SWAPs per circuit | Fresh test set, 420 pairs | Development set, 418 pairs |
+|---|---:|---:|
+| Same placement, SABRE at its 5 trials (**headline**) | −1.33 [−2.09, −0.45] | −1.31 [−2.08, −0.41] |
+| Same placement, same time per circuit | −1.03 [−1.80, −0.15] | −1.05 [−1.85, −0.12] |
+| Same placement, 5 candidates each | −0.68 [−1.55, +0.34] | −0.72 [−1.59, +0.28] |
+| **Each from its own placement** | +2.30 [+1.56, +3.19] | +2.01 [+1.21, +2.95] |
+| Each from its own placement, SABRE with Qiskit's level-0 heuristic | +1.21 [+0.46, +2.11] | +0.90 [−0.03, +1.93] |
+| Both from SABRE's placement | +0.21 [−0.26, +0.76] | +0.21 [−0.21, +0.70] |
+| Random circuits, same placement | +0.35 [−0.05, +0.78] | +0.26 [−0.16, +0.71] |
+| Random circuits with 10 qubits, same placement | +2.18 [+0.90, +3.67] | +2.58 [+1.12, +4.17] |
 
-Predicted success probability (ESP, a model value), all pairs, CANDOR minus the baseline: **+0.0377 [+0.0251, +0.0487]**
-against SABRE (279 / 77 / 62) and **+0.0490 [+0.0362, +0.0601]** against t|ket⟩ (305 / 78 / 35).
+Both routers, all from CANDOR's placement, fresh test set:
 
-**What must be said next to these numbers:**
+| CANDOR's placement for all | Pairs | vs SABRE: W / T / L | mean [95% CI] | vs t\|ket⟩: W / T / L | mean [95% CI] |
+|---|:---:|:---:|:---:|:---:|:---:|
+| All pairs | 420 | 214 / 136 / 70 | −1.33 [−2.09, −0.45] | 253 / 123 / 44 | −2.37 [−3.06, −1.57] |
+| Search finished | 243 | 124 / 113 / 6 | −1.67 [−2.33, −0.93] | 132 / 109 / 2 | −1.98 [−2.72, −1.15] |
+| Fallback | 177 | 90 / 23 / 64 | −0.86 [−2.22, +0.65] | 121 / 14 / 42 | −2.90 [−4.05, −1.64] |
+| QAOA | 120 | 118 / 2 / 0 | −5.41 [−6.62, −4.56] | 118 / 1 / 1 | −5.94 [−7.21, −5.00] |
+| Random | 296 | 92 / 134 / 70 | +0.35 [−0.05, +0.78] | 131 / 122 / 43 | −0.90 [−1.31, −0.52] |
+| Random, 10 qubits | 60 | 8 / 27 / 25 | +2.18 [+0.90, +3.67] | 17 / 24 / 19 | +0.05 [−1.17, +1.25] |
 
-1. **All routers start from CANDOR's placement.** Against SABRE on its *own* placement the all-rows mean is **+0.90
-   [−0.03, +1.93]** (153 / 83 / 182) and CANDOR's advantage in SWAPs is gone. On random circuits SABRE is then ahead by
-   2.62 [+1.98, +3.32]. Predicted success still favours CANDOR there (+0.1043 [+0.0743, +0.1328]), because its placement
-   looks at error rates and SABRE's does not.
-2. **QAOA carries the gain over SABRE** (−5.11 [−5.89, −4.46]). On random circuits there is no detectable difference
-   (+0.26 [−0.16, +0.71]), and at 10 qubits CANDOR needs 2.58 more SWAPs [+1.12, +4.17].
-3. **The search does not finish on 166 of 418 pairs.** Those routes have no A\* guarantee.
-4. **Effort differs.** CANDOR searches for seconds and completes up to 100 routes. SABRE runs 5 trials.
-5. The fallback rule was chosen on the same circuits it is reported on.
-6. The improved fallback is engineering and is not described as new.
+Predicted success probability (ESP, a model value), all fresh pairs, same placement: **+0.0440 [+0.0326, +0.0540]** against SABRE and
+**+0.0517 [+0.0398, +0.0632]** against t|ket⟩.
+
+**What each number means:**
+
+1. **Selection bias: −0.02 SWAPs [−1.18, +1.18].** The fallback rule, k and β were chosen on the development set. The fresh set shows the same lead. A bias
+   of about 1 SWAP cannot be excluded. The fresh set has new seeds and calibrations, but 53 of its 60 QAOA graphs repeat a structure and the two QFT
+   circuits repeat.
+2. **Compute budget.** The lead needs the search of up to 20,000 states and at least 20 completed routes. CANDOR takes a median of 0.52 s per circuit and SABRE at
+   5 trials 2.1 ms: a factor of 244, and 485 for the means. CANDOR is Python and SABRE is compiled.
+3. **Equal time, equal candidates.** CANDOR is ahead when SABRE gets the same time for trials from the same placement. At 5 candidates each
+   the lead is not resolved. The full effort grid is in [`FAIRNESS_TABLES.md`](FAIRNESS_TABLES.md), sections 4 and 5, and as a curve in
+   `results/fairness/fresh_effort_curve.png`.
+4. **Placement. Each from its own placement, SABRE is ahead by 2.30 SWAPs.** Against SABRE's weaker level-0 heuristic, the figure used before
+   (+0.90 [−0.03, +1.93], and +2.62 [+1.98, +3.32] on random circuits), the fresh set gives +1.21 [+0.46, +2.11]. CANDOR's predicted success
+   is higher from own placements (+0.1348 [+0.1093, +0.1597]), because its placement looks at error rates.
+5. **QAOA carries the lead over SABRE.** Random circuits show no detectable difference, and with 10 qubits CANDOR loses.
+6. **The search does not finish on 177 of 420 pairs.** Those routes have no A\* guarantee.
+7. The improved fallback is engineering and is not described as new. Scoring placements by fidelity is not part of this configuration.
+
+**Development set,** from `results/freeze_v0.2/headline.csv` and equal to `results/fairness/development_comparisons.csv`:
+
+| Development set | Pairs | vs SABRE: W / T / L | mean [95% CI] | vs t\|ket⟩: W / T / L | mean [95% CI] |
+|---|:---:|:---:|:---:|:---:|:---:|
+| All pairs | 418 | 212 / 150 / 56 | −1.31 [−2.08, −0.41] | 252 / 139 / 27 | −2.45 [−3.16, −1.67] |
+| Search finished | 252 | 121 / 130 / 1 | −1.69 [−2.47, −0.83] | 126 / 123 / 3 | −2.02 [−2.91, −1.01] |
+| Fallback | 166 | 91 / 20 / 55 | −0.72 [−2.00, +0.70] | 126 / 16 / 24 | −3.10 [−4.15, −1.93] |
+| QAOA | 120 | 117 / 3 / 0 | −5.11 [−5.89, −4.46] | 118 / 2 / 0 | −6.02 [−6.93, −5.31] |
+| Random | 294 | 91 / 147 / 56 | +0.26 [−0.16, +0.71] | 130 / 137 / 27 | −0.99 [−1.38, −0.63] |
+| Random, 10 qubits | 60 | 14 / 11 / 35 | +2.58 [+1.12, +4.17] | 31 / 15 / 14 | −0.50 [−1.57, +0.65] |
 
 ## 3. What was made with the earlier configuration
 
@@ -65,8 +93,8 @@ scripts pass `BEFORE_V0_2` explicitly, so they still reproduce.
 
 - `results/sabre_matrix/`, `results/week3/`, `results/expanded_matrix/`, `results/fallback_analysis/`: **their fallback
   rows show the older, weaker fallback.** Finished rows are identical in both configurations.
-- `results/cost_function/` and `results/c1/`: same remark. β = 10 against β = 0 has not been repeated with the new
-  fallback.
+- `results/cost_function/` and `results/c1/`: same remark. β = 10 against β = 0 was repeated with the new
+  fallback on both sets (`COST_FUNCTION_EXPERIMENT.md`, sections 13 and 14).
 - `results/hardware/`: no measurement is affected. All six circuits ever sent to a device were finished searches. The
   planning file `plan_candidates.csv` has 19 rows with the older fallback, and none of them was sent.
 - `results/optimality_check/`, `results/restriction_gap.csv`: not affected, they hold no fallback row.
@@ -86,18 +114,19 @@ Checked on 26 December 2026 with a fresh clone from GitHub at `b014897`, install
 
 `reproduce.sh` took 14.5 minutes. In the working environment, which has `pytket`, all 616 tests pass, plain and under `-O`.
 
-**`reproduce.sh` does not cover section 2.** The 212-circuit comparison needs `pytket` and about 25 minutes:
-`python scripts/freeze_comparison.py`. It was run once more for this freeze. All 424 CANDOR rows equal the experiment's, and
-all SABRE and t|ket⟩ rows equal the ones committed on 25 December. It was not run from the clean clone.
+**`reproduce.sh` does not cover section 2.** The comparisons need `pytket` (`requirements-dev.txt`) and several hours. The commands are in
+[`FAIRNESS_EXPERIMENTS.md`](FAIRNESS_EXPERIMENTS.md), section 18. They were not run from the clean clone. The development set was routed again for the
+fairness checks and gave the same numbers as `python scripts/freeze_comparison.py`, on every row of the five published configurations.
 
 ## 5. Open decisions for the owner, before tagging
 
-1. **β.** The frozen value is 10. The pre-registered cost-function test found a gain of 0.0019 in predicted success where
-   the search finishes, and none over all rows, where β = 0 did better because it finishes more searches. Keeping 10 is
-   consistent with every published result and with the hardware pre-registration. Changing it means re-running
-   section 2.
+1. **The placement.** A placement scored by expected fidelity raises predicted success by 0.1444 [+0.1268, +0.1610] and saves 0.46 SWAPs [−0.72, −0.21]
+   (`FAIRNESS_EXPERIMENTS.md`, section 15). It is not in this freeze. Adopting it would change every number in section 2 and the prepared hardware
+   series, and would need another fresh test set. The idea is t|ket⟩'s and Murali et al.'s.
 2. **The date.** `docs/FUTURE_CHANGES.md` plans the freeze for 4 January 2027 under the name `v0.1-results`. This would
    be the first results tag, and it would use the name `v0.2-results`.
+
+β is no longer open. The rule decided it.
 
 ## 6. The tag command
 
