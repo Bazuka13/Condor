@@ -1283,6 +1283,38 @@ one table of `docs/HARDWARE_LOG.md`, which now carries an erratum. The measured 
 the verdicts, the circuit selection and the predicted ESP do not use a SWAP count and are unaffected. The
 full scope is in `docs/DECISIONS.md` D-61 and `results/sabre_swap_correction/scope.csv`.
 
+## K-33. Several circuits in one simulator call can come back wrong (new, 26 Dec)
+
+**Severity: high for a dry run, none for hardware. Explained, and guarded in code.** Everything here is simulation:
+`scripts/aer_batch_fault.py`, `results/hardware_v3/simulator_fault.json`.
+
+**What happened.** In the first dry run of the third hardware series, four circuits of day 3 scored near 0:
+`qaoa_10_s219`, `rand_8_s2209`, `qaoa_10_s214` and `rand_8_s2210`, each under both cost settings, so 8 of the day's
+12. All 12 went to the simulator in one call.
+
+**Reproduced.** Qiskit 2.6.1, qiskit-aer 0.18.2, qiskit-ibm-runtime 0.51.0. One call with the 12 circuits of the job,
+4,000 shots each: the 8 circuits read all zeros in 87% to 94% of their shots. Each alone: at most 0.2%. The counts are
+mostly zeros and not only zeros, so a test for an all-zero result would have missed them.
+
+**Cause.** Aer picks a simulation method for each circuit. The fault needs three things together:
+
+1. a large circuit first in the call, which gets the `statevector` method;
+2. a smaller one after it, which gets `density_matrix`;
+3. a relaxation channel with T2 above T1 in the noise model.
+
+A minimal case shows it: circuits of 12 and then 3 qubits, T1 = 100 and T2 = 150. The small one is right in 76.6% of
+shots, against 97.6% when it runs alone. With T2 = 80, with the small one first, or with one method forced for the whole
+call, it is right. Our reading is that the noise is prepared once, for the method of the first circuit. We have not confirmed
+that in Aer's source.
+
+**Could it reach a hardware job? No.** The wrong counts are already in the simulator's raw output, before our code reads
+them. The circuits, their registers and the bit order were checked and are the same in both cases. A real job does not use
+Aer. `candor/quantum_eval.py` sends one circuit per call, so no published simulation is affected.
+
+**Guards.** The dry run sends one circuit per call. `scripts/hw3_run.py` stops with an error if any circuit returns no counts
+or has more than half its shots on one outcome. The largest such share expected in this series is 0.149. The error is
+raised, not asserted, so `python -O` keeps it. It comes after the counts are saved, so a paid result is never lost.
+
 ## Status roll-up, 19 December 2026 (supersedes the earlier roll-ups in this file)
 
 The previous roll-up ("Open issues after this branch: K-14 only, plus the partially-closed K-13")

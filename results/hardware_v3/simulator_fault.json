@@ -1,0 +1,511 @@
+{
+ "source": "SIMULATION",
+ "versions": {
+  "qiskit": "2.6.1",
+  "qiskit_aer": "0.18.2",
+  "qiskit_ibm_runtime": "0.51.0"
+ },
+ "minimal": [
+  {
+   "t1": 100.0,
+   "t2": 80.0,
+   "circuits_in_one_call": [
+    3
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.976
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 80.0,
+   "circuits_in_one_call": [
+    3,
+    12
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.976
+    },
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.878
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 80.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.879
+    },
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.973
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 80.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "statevector",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.879
+    },
+    {
+     "qubits": 3,
+     "method_used": "statevector",
+     "correct_share": 0.966
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 80.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "density_matrix",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "density_matrix",
+     "correct_share": 0.908
+    },
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.973
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 150.0,
+   "circuits_in_one_call": [
+    3
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.976
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 150.0,
+   "circuits_in_one_call": [
+    3,
+    12
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.976
+    },
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.884
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 150.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "automatic",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.888
+    },
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.766
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 150.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "statevector",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "statevector",
+     "correct_share": 0.888
+    },
+    {
+     "qubits": 3,
+     "method_used": "statevector",
+     "correct_share": 0.97
+    }
+   ]
+  },
+  {
+   "t1": 100.0,
+   "t2": 150.0,
+   "circuits_in_one_call": [
+    12,
+    3
+   ],
+   "method": "density_matrix",
+   "result": [
+    {
+     "qubits": 12,
+     "method_used": "density_matrix",
+     "correct_share": 0.908
+    },
+    {
+     "qubits": 3,
+     "method_used": "density_matrix",
+     "correct_share": 0.973
+    }
+   ]
+  }
+ ],
+ "day3_batch": [
+  {
+   "pubs_in_one_call": [
+    0
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 0,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00075
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    1
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 1,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00125
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    2
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 2,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.0015
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    3
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 3,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.0015
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    4
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 4,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.0
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    5
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 5,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.0
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    6
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 6,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.005
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    7
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 7,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00575
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    8
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 8,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.002
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    9
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 9,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.002
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    10
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 10,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.0
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    11
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 11,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.0
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 0,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00075
+    },
+    {
+     "pub": 1,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.001
+    },
+    {
+     "pub": 2,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.90475
+    },
+    {
+     "pub": 3,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.90275
+    },
+    {
+     "pub": 4,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.9365
+    },
+    {
+     "pub": 5,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.943
+    },
+    {
+     "pub": 6,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.0065
+    },
+    {
+     "pub": 7,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00725
+    },
+    {
+     "pub": 8,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.879
+    },
+    {
+     "pub": 9,
+     "method_used": "density_matrix",
+     "active_qubits": 10,
+     "all_zeros_share": 0.86675
+    },
+    {
+     "pub": 10,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.9415
+    },
+    {
+     "pub": 11,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.93725
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    0,
+    4
+   ],
+   "method": "statevector",
+   "circuits": [
+    {
+     "pub": 0,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.00075
+    },
+    {
+     "pub": 4,
+     "method_used": "statevector",
+     "active_qubits": 8,
+     "all_zeros_share": 0.00025
+    }
+   ]
+  },
+  {
+   "pubs_in_one_call": [
+    4,
+    0
+   ],
+   "method": "automatic",
+   "circuits": [
+    {
+     "pub": 4,
+     "method_used": "density_matrix",
+     "active_qubits": 8,
+     "all_zeros_share": 0.0
+    },
+    {
+     "pub": 0,
+     "method_used": "statevector",
+     "active_qubits": 12,
+     "all_zeros_share": 0.001
+    }
+   ]
+  }
+ ]
+}

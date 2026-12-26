@@ -157,6 +157,11 @@ near 0. The same circuits are right when each is simulated alone, so the dry run
 cause inside the simulator was not found. A real job still holds all 12 circuits. The analysis now prints a warning if
 a circuit scores below random output.
 
+**Added 26 December 2026, later the same day: the cause was found.** It is a fault of the simulator only, when a large
+circuit comes before a smaller one in one call and the noise has T2 above T1 (`docs/KNOWN_ISSUES.md` K-33). Real jobs do
+not use this simulator, so the plan of 12 circuits per job stands. The warning is now an error: the script stops if a
+circuit has more than half its shots on one outcome. Nothing else in this document changed.
+
 **What the owner must approve, in this order**
 
 1. The freeze tag `v0.2-results` (`docs/FREEZE_v0.2.md`, section 6). The script refuses to send without it.
