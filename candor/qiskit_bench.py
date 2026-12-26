@@ -446,6 +446,7 @@ def build_sabre_decay_pass_manager(
     *,
     seed: int = 42,
     initial_layout: Optional[List[int]] = None,
+    trials: int = SABRE_DECAY_TRIALS,
 ) -> PassManager:
     """Build the level-0 pass manager whose routing heuristic is pinned to "decay".
 
@@ -460,10 +461,11 @@ def build_sabre_decay_pass_manager(
         seed: Transpiler seed, forwarded to SabreSwap for determinism.
         initial_layout: Logical-to-physical placement to pin. Pass CANDOR's
             placement to hold the layout constant across routers.
+        trials: SabreSwap's own effort setting. It keeps the trial with the fewest SWAPs.
 
     Returns:
         A PassManager whose routing stage is a single SabreSwap with
-        heuristic="decay" and trials=SABRE_DECAY_TRIALS.
+        heuristic="decay" and the given number of trials.
     """
     pm = generate_preset_pass_manager(
         optimization_level=0,
@@ -479,7 +481,7 @@ def build_sabre_decay_pass_manager(
                 cm,
                 heuristic=SABRE_DECAY_HEURISTIC,
                 seed=seed,
-                trials=SABRE_DECAY_TRIALS,
+                trials=trials,
             ),
         ]
     )
@@ -493,6 +495,7 @@ def qiskit_sabre_decay_route(
     seed: int = 42,
     initial_layout: Optional[List[int]] = None,
     display_name: str = "Qiskit-Sabre-L0-decay",
+    trials: int = SABRE_DECAY_TRIALS,
 ) -> Tuple[RouteResult, Dict[str, Any]]:
     """Route with SabreSwap at optimization level 0 and heuristic="decay".
 
@@ -508,6 +511,7 @@ def qiskit_sabre_decay_route(
         seed: Transpiler seed. A fixed seed gives a deterministic circuit.
         initial_layout: Placement to pin, normally CANDOR's greedy placement.
         display_name: Column name reported in results.
+        trials: Number of SabreSwap trials.
 
     Returns:
         Tuple of (RouteResult, info dict). The info dict records the heuristic and
@@ -516,7 +520,7 @@ def qiskit_sabre_decay_route(
     """
     cm = _build_coupling_map(hw)
     prepared = prepare_circuit(circ)
-    pm = build_sabre_decay_pass_manager(cm, seed=seed, initial_layout=initial_layout)
+    pm = build_sabre_decay_pass_manager(cm, seed=seed, initial_layout=initial_layout, trials=trials)
 
     t0 = time.perf_counter()
     transpiled = pm.run(_mark_program_swaps(prepared))
@@ -538,7 +542,7 @@ def qiskit_sabre_decay_route(
         runtime=runtime,
         note=(
             f"Qiskit sabre (depth={depth}, optimization_level=0, "
-            f"heuristic={SABRE_DECAY_HEURISTIC}, trials={SABRE_DECAY_TRIALS}, "
+            f"heuristic={SABRE_DECAY_HEURISTIC}, trials={trials}, "
             f"layout={'matched to CANDOR' if initial_layout is not None else 'chosen by Qiskit'})"
         ),
     )
@@ -551,7 +555,7 @@ def qiskit_sabre_decay_route(
         "optimization_level": 0,
         "initial_layout": None if initial_layout is None else tuple(initial_layout),
         "sabre_heuristic": SABRE_DECAY_HEURISTIC,
-        "sabre_trials": SABRE_DECAY_TRIALS,
+        "sabre_trials": trials,
         "prepared": prepared,
     }
 

@@ -431,6 +431,65 @@ def check_states_transpiled(
     )
 
 
+def circuit_operator(circuit: QuantumCircuit) -> Operator:
+    """The circuit's operator, with barriers and measurements left out."""
+    unitary = QuantumCircuit(circuit.num_qubits)
+    for inst in circuit.data:
+        if inst.operation.name not in _NON_UNITARY_OPS:
+            unitary.append(inst.operation, [circuit.find_bit(q).index for q in inst.qubits])
+    return Operator(unitary)
+
+
+def check_unitary_tracked(
+    original: QuantumCircuit,
+    transpiled: QuantumCircuit,
+    l2p_init: Tuple[int, ...],
+    l2p_final: Tuple[int, ...],
+    max_qubits: int = DEFAULT_MAX_UNITARY_QUBITS,
+    expected: Optional[Operator] = None,
+) -> UnitaryCheckStatus:
+    """`check_unitary_transpiled` for routes that spread over many device qubits.
+
+    A SWAP only moves contents, so every SWAP is followed instead of simulated. What is left
+    is a circuit on the logical qubits, and its full operator is compared with the original's.
+    The size that matters is the number of logical qubits, not of device qubits touched.
+    A gate on a device qubit that holds no logical qubit fails the check. `expected` is the
+    original's operator (`circuit_operator`), for callers that check many routes of one circuit.
+    """
+    n = original.num_qubits
+    if n > max_qubits:
+        return UnitaryCheckStatus(False, None, f"skipped: {n} logical qubits, above the {max_qubits}-qubit ceiling")
+    if len(l2p_init) < n or len(l2p_final) < n:
+        return UnitaryCheckStatus(False, None, "skipped: layout incomplete")
+    failed = lambda why: UnitaryCheckStatus(True, False, f"followed the SWAPs: {why}")
+    held = {p: q for q, p in enumerate(l2p_init[:n])}         # device qubit -> logical qubit it holds
+    if len(held) < n or len(set(l2p_final[:n])) < n:
+        return failed("two logical qubits share a device qubit")
+    reduced = QuantumCircuit(n)
+    for inst in transpiled.data:
+        if inst.operation.name in _NON_UNITARY_OPS:
+            continue
+        where = [transpiled.find_bit(q).index for q in inst.qubits]
+        if inst.operation.name == "swap":
+            u, v = where
+            moved = {b: held[a] for a, b in ((u, v), (v, u)) if a in held}
+            held = {p: q for p, q in held.items() if p not in (u, v)} | moved
+        elif all(p in held for p in where):
+            reduced.append(inst.operation, [held[p] for p in where])
+        else:
+            return failed(f"{inst.operation.name} acts on a device qubit that holds no logical qubit")
+    if any(p not in held for p in l2p_final[:n]):
+        return failed("a final position holds no logical qubit")
+    # A SWAP gate of the program itself was followed too, which leaves a permutation here.
+    destination = [0] * n
+    for q, p in enumerate(l2p_final[:n]):
+        destination[held[p]] = q
+    reduced = reduced.compose(_permutation_circuit(n, destination))
+    equivalent = bool(Operator(reduced).equiv(circuit_operator(original) if expected is None else expected))
+    return UnitaryCheckStatus(True, equivalent, f"followed the SWAPs and compared {n}-qubit operators: "
+                              f"{'equivalent up to global phase' if equivalent else 'NOT equivalent'}")
+
+
 def check_unitary(
     circ: QuantumCircuit,
     problem: RoutingProblem,

@@ -92,6 +92,8 @@ def tket_route(
     initial_layout: Optional[List[int]] = None,
     allow_bridges: bool = False,
     display_name: str = "TKET-swap",
+    lookahead: int = LOOKAHEAD,
+    noise_aware_placement: bool = False,
 ) -> Tuple[RouteResult, Dict[str, Any]]:
     """Route with t|ket>'s LexiRoute and no optimisation pass.
 
@@ -104,6 +106,10 @@ def tket_route(
         allow_bridges: Whether t|ket> may use BRIDGE gates as well as SWAPs. A BRIDGE is
             four CXs in place of one, so it adds three, as a SWAP does.
         display_name: Method name to report.
+        lookahead: How deep LexiRoute looks ahead, its only effort setting. It has no
+            number of trials and no seed.
+        noise_aware_placement: Let t|ket>'s NoiseAwarePlacement choose the layout, with the
+            coupler errors of `hw`, instead of GraphPlacement. Only without `initial_layout`.
 
     Returns:
         (RouteResult, info), as `qiskit_route` does. `info["bridges"]` counts BRIDGEs,
@@ -113,7 +119,7 @@ def tket_route(
     from pytket.architecture import Architecture
     from pytket.mapping import LexiLabellingMethod, LexiRouteRoutingMethod
     from pytket.passes import CustomRoutingPass, PlacementPass
-    from pytket.placement import GraphPlacement, Placement
+    from pytket.placement import GraphPlacement, NoiseAwarePlacement, Placement
     from pytket.predicates import CompilationUnit
     from pytket.unit_id import Node
 
@@ -126,13 +132,18 @@ def tket_route(
     if initial_layout is None:
         units = [Qubit(q) for q in range(n)]
         unit = CompilationUnit(tagged)
-        PlacementPass(GraphPlacement(arc, PLACEMENT_MATCHES, PLACEMENT_TIMEOUT_MS,
-                                     PLACEMENT_PATTERN_GATES, PLACEMENT_PATTERN_DEPTH)).apply(unit)
+        limits = (PLACEMENT_MATCHES, PLACEMENT_TIMEOUT_MS, PLACEMENT_PATTERN_GATES, PLACEMENT_PATTERN_DEPTH)
+        if noise_aware_placement:
+            errors = {(Node(int(a)), Node(int(b))): float(hw.err(u, v)) for u, v in hw.edges for a, b in ((u, v), (v, u))}
+            placer = NoiseAwarePlacement(arc, {}, errors, {}, *limits)
+        else:
+            placer = GraphPlacement(arc, *limits)
+        PlacementPass(placer).apply(unit)
     else:
         units = [Node(int(p)) for p in initial_layout]
         Placement.place_with_map(tagged, {Qubit(q): node for q, node in enumerate(units)})
         unit = CompilationUnit(tagged)
-    CustomRoutingPass(arc, [LexiLabellingMethod(), LexiRouteRoutingMethod(LOOKAHEAD)]).apply(unit)
+    CustomRoutingPass(arc, [LexiLabellingMethod(), LexiRouteRoutingMethod(lookahead)]).apply(unit)
     runtime = time.perf_counter() - t0
 
     # Rebuild the routed circuit on device qubits from the original gates.
@@ -173,9 +184,9 @@ def tket_route(
         esp=esp,
         runtime=runtime,
         note=(
-            f"pytket {__version__} LexiRoute (lookahead={LOOKAHEAD}, bridges="
+            f"pytket {__version__} LexiRoute (lookahead={lookahead}, bridges="
             f"{bridges if allow_bridges else 'disabled'}, layout="
-            f"{'matched to CANDOR' if initial_layout is not None else 'GraphPlacement'})"
+            f"{'matched to CANDOR' if initial_layout is not None else type(placer).__name__})"
         ),
     )
     return res, {
