@@ -221,3 +221,44 @@ with this result, because both of our configurations start from a noise-aware pl
 
 Data: `results/cost_function/` (`config_beta0.csv`, `comparisons.csv`, `completion.csv`). Reproduce with
 `python scripts/run_search_variants.py beta0` and `python scripts/analyse_cost_function.py`.
+
+---
+
+## 13. Second run, with the new fallback (26 December 2026)
+
+*Added below the first run, which is unchanged. The rule for this run was committed in `1169278`, before it was made
+(`docs/FAIRNESS_EXPERIMENTS.md`, section 9).*
+
+**Why it was repeated.** The first run used the old fallback, which finished a route from one poor state. On those rows β = 10 lost
+−0.0223 [−0.0381, −0.0068] in mean ESP, and that carried the verdict over all rows. The fallback was replaced on 26 December
+(D-72), so the comparison had to be made again on the router that will be frozen.
+
+**The rule.** The mean ESP difference, β = 10 minus β = 0, over all 418 pairs of the development set. Interval above 0: keep 10.
+Below 0: freeze 0. Containing 0: keep 10 and call it immaterial.
+
+**The result: +0.0060 [+0.0038, +0.0085]. β stays 10.** The sign over all rows changed from the first run (−0.0052
+[−0.0122, +0.0014]). The fallback made the difference, not the cost: on rows where the search finishes, both runs are identical.
+We had expected no detectable difference. That was wrong.
+
+| Rows | Pairs | ESP, median difference | ESP, mean difference | ESP W / T / L | SWAPs, mean | Depth, mean |
+|---|---:|---:|---:|---:|---:|---:|
+| **All** | 418 | 0.0000 [0.0000, +0.0005] | **+0.0060 [+0.0038, +0.0085]** | 192 / 149 / 77 | +0.17 [+0.09, +0.28] | +0.49 [+0.08, +0.87] |
+| Search finished | 252 | 0.0000 [0.0000, +0.0007] | +0.0061 [+0.0038, +0.0089] | 113 / 112 / 27 | +0.02 [0.00, +0.04] | +0.26 [−0.03, +0.51] |
+| Fallback | 166 | 0.0000 [0.0000, +0.0026] | +0.0059 [+0.0017, +0.0106] | 79 / 37 / 50 | +0.40 [+0.21, +0.64] | +0.84 [−0.07, +1.74] |
+| QAOA | 120 | +0.0008 [0.0000, +0.0024] | +0.0047 [+0.0001, +0.0109] | 66 / 17 / 37 | +0.19 [+0.06, +0.41] | +0.77 [+0.38, +1.12] |
+| Random | 294 | 0.0000 [0.0000, 0.0000] | +0.0065 [+0.0040, +0.0090] | 123 / 131 / 40 | +0.16 [+0.06, +0.30] | +0.34 [−0.19, +0.89] |
+
+Row classes are fixed by the search at β = 10. QFT has 4 pairs and is only in the total.
+
+**Does β = 0 still finish more searches? Yes, exactly as before:** 273 of 418 against 252. It finishes 21 that β = 10 does not, and
+β = 10 finishes none that β = 0 does not. The fallback runs after the search and cannot change this.
+
+**How to read it.** The noise term gains 0.6 percentage points of predicted success and costs 0.17 SWAPs and half a layer of
+depth. The median pair gains nothing. The metric uses the same error rates that β = 10 sees (section 12), so this is a gain under the
+model, in simulation. Against SABRE, β = 0 gives a slightly larger SWAP lead (−1.48 [−2.23, −0.60] against −1.31 [−2.08, −0.41]) and
+a smaller lead in predicted success (+0.0317 against +0.0377).
+
+The choice was made on the development set. The fresh test set shows whether it holds, and cannot change it.
+
+Data: `results/fairness/development_candor.csv` and `development_comparisons.csv`. Reproduce with
+`python scripts/run_fairness.py routes --set development --arms beta` and `python scripts/analyse_fairness.py development`.

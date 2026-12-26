@@ -1034,3 +1034,8 @@ the reproduction check and the tag command. The tag is the owner's.
   fallbacks, changed with D-72. The main one went from 15 to 12 SWAPs and from depth 17 to 22.
 - **The README's result tables are now tested against the files** (`tests/test_readme_numbers.py`), so a table cannot
   drift from its data unnoticed.
+
+**D-76. β stays 10, decided by a rule written first (26 Dec 2026).** The comparison was repeated with the new fallback, on the
+development set. Mean ESP over all 418 pairs, β = 10 minus β = 0: +0.0060 [+0.0038, +0.0085]. The rule in
+`docs/FAIRNESS_EXPERIMENTS.md` section 9 (`1169278`) then keeps 10. It costs 0.17 SWAPs on average, and β = 0 still finishes 21 more
+searches. The decision was committed before the fresh test set was routed. Details: `docs/COST_FUNCTION_EXPERIMENT.md`, section 13.
