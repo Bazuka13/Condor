@@ -200,6 +200,6 @@ def test_no_planned_circuit_could_trip_the_guard():
 
 
 def test_the_dry_run_sends_one_circuit_per_call():
-    """Several circuits in one simulator call can come back wrong (KNOWN_ISSUES K-32)."""
+    """Several circuits in one simulator call can come back wrong (KNOWN_ISSUES K-33)."""
     with open(run.__file__, encoding="utf-8") as f:
         assert "[send_job([c]).result()[0] for c in circuits]" in f.read()

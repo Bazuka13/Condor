@@ -151,7 +151,7 @@ def reject_collapsed(counts, label):
 
     In the 78 planned circuits the likeliest ideal outcome has a probability of 0.15, and noise spreads
     outcomes out. A share above one half is a fault of the machine or of the simulator, never a
-    result (KNOWN_ISSUES K-32). Raised, not asserted, so that `python -O` keeps it.
+    result (KNOWN_ISSUES K-33). Raised, not asserted, so that `python -O` keeps it.
     """
     for i, c in enumerate(counts):
         if not c or sum(c.values()) == 0:
@@ -240,7 +240,7 @@ def main():
     send_job = lambda batch: sampler.run(batch, shots=shots)
     if simulated:
         # One circuit per call. qiskit-aer returns wrong counts for a small circuit that follows a
-        # large one in the same call (KNOWN_ISSUES K-32, scripts/aer_batch_fault.py).
+        # large one in the same call (KNOWN_ISSUES K-33, scripts/aer_batch_fault.py).
         sampler.options.simulator.seed_simulator = SIMULATOR_SEED + args.day
         result = [send_job([c]).result()[0] for c in circuits]
         record["job_id"] = f"dryrun-day{args.day}"

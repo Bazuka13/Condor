@@ -915,7 +915,7 @@ lost about 2.4 times as much.
 **What is known.** Run 3's layout crosses coupler **102-103**, whose reported two-qubit error at that
 calibration is **0.122049** — about **50 times** the median of 0.002461 over the 348 re-measured
 values in the calibration file. Runs 1 and 2 did not touch it. Every other coupler the circuit used is
-within a factor of about 1.4 of the median.
+within a factor of about 1.5 of the median.
 
 **Why the coupler is not the explanation.** From `dckkn6hkg2os73emh2v0_resources.json`, run 3:
 
@@ -991,7 +991,7 @@ pairs the completed and fallback subsets behave like two different tools:
 
 Within this completed subset the method never loses on either metric, across both synthetic calibration
 samples, three circuit families and widths of 5 to 10 qubits. (These rows use the original fallback. Section 7.10 has the improved one.) **"Never" did not survive a larger sample:**
-on 252 completed pairs it loses 1 on SWAPs and 6 on predicted ESP (section 7.8). That sample also shows
+on 252 completed pairs it loses 1 on SWAPs and 8 on predicted ESP to SABRE (`decay`, section 7.8). That sample also shows
 the benefit is mostly on QAOA circuits, where CANDOR wins even on fallback rows. On the headline suite the same pattern holds against the fair baseline: fewer or equal
 SWAPs on all six completed circuits, higher or equal ESP on all six.
 
@@ -1037,7 +1037,7 @@ reading.
    error a combined metric would hide.
 3. **A search result and a fallback are different objects.** Every row carries a fallback flag, and no
    fallback row contributes to an A\* claim. Without that separation the benchmark-set result would
-   read as a 1.13× median — a mild loss — instead of the two sharply different regimes actually there.
+   read as a 1.18× median — a mild loss — instead of the two sharply different regimes actually there.
 
 ### 10.6 Honest placement against the literature
 
@@ -1062,11 +1062,11 @@ reading.
 2. **The fallback carries no guarantee, and it still loses on the largest random circuits.** It is used on 166 of 418
    pairs. In the frozen configuration those rows are level with SABRE on average (−0.72 [−2.00, +0.70]), but random
    circuits at 10 qubits need 3.24 more SWAPs [+1.54, +5.08] (section 7.10). Every result made before 26 December
-   2026, including the 37 fallback pairs of section 9, uses the older and much weaker fallback.
+   2026, including the 37 fallback pairs of section 10.1, uses the older and much weaker fallback.
 3. **One device, three runs, six circuits.** 18 circuit-run pairs, 12 of which are two runs of the
    same routed circuits. Not an independent sample of 18.
 4. **Hardware intervals cover shot noise only.** Several circuits changed between runs by more than
-   shot noise explains, and `rand_7_s1006` by two orders of magnitude more.
+   shot noise explains, and `rand_7_s1006` by about 10 times its shot-noise interval.
 5. **The restriction gap is measured only on small devices.** 0 extra SWAPs on 200 of 200 instances of
    5–9 qubits across five small topologies, but on the 68-qubit device the restriction prunes much
    harder and no exact comparison is tractable. The result in 10.3 does not transfer.

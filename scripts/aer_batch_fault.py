@@ -1,4 +1,4 @@
-"""Reproduce the simulator fault of 26 December 2026 (docs/KNOWN_ISSUES.md K-32).
+"""Reproduce the simulator fault of 26 December 2026 (docs/KNOWN_ISSUES.md K-33).
 
 qiskit-aer picks a method per circuit when method="automatic". When one call holds a large circuit
 first (statevector) and a smaller one after it (density_matrix), and the noise contains a

@@ -68,7 +68,7 @@ When an abstract quantum algorithm specifies an entangling operation between two
 ### The Problem with Conventional Compilers
 
 1. **Heavy Gate Overhead:** Each inserted SWAP gate decomposes into **three physical CNOT gates** ($SWAP(a, b) = CX(a, b) \cdot CX(b, a) \cdot CX(a, b)$).
-2. **Calibration Blindness:** Couplers on real quantum processors have non-uniform error rates (varying from $0.5\%$ to $> 5\%$). Distance-only routers frequently route through defective "hot" couplers, destroying coherence.
+2. **Calibration Blindness:** Couplers on real quantum processors have non-uniform error rates (below $0.5\%$ to above $5\%$ on the Brisbane snapshot). Distance-only routers frequently route through defective "hot" couplers, destroying coherence.
 3. **Rigid Dependency Constraints:** Standard compilers treat circuits as strict sequential sequences, ignoring that quantum gates often commute algebraically ($[A, B] = 0$) and can be executed out-of-order whenever intermediate qubits become adjacent.
 
 **CANDOR** combines three mechanisms against these three limitations: **calibration-aware cost modeling**, **algebraic commutation relaxation**, and **admissible A\* heuristic search**. None of the three is new; the next section says whose work each comes from. What this project contributes is a measurement of when the combination helps, under a protocol where the comparison is fair and every number traces to a committed file.
@@ -247,8 +247,8 @@ comparison was not meaningful. See `docs/DECISIONS.md` (D-6) for the reasoning a
 
 1. **Synthetic Heavy-Hex Processor (68 physical qubits)** — the reference device.
    Coupler error rates are **generated**, not measured: a log-normal distribution
-   with hotspots ($\varepsilon \in [0.5\%, 3.5\%]$). Every result on this device is
-   simulation.
+   with hotspots, giving coupler errors from 0.3% to 16.6%, median 1.1%, over the two
+   calibration samples used. Every result on this device is simulation.
 2. **IBM Quantum Brisbane (127 physical qubits)** — offline snapshot of IBM's Eagle
    r3 processor. Carries **measured** coupler calibration errors
    (`synthetic_noise=False`).
@@ -350,8 +350,8 @@ carries no A\* guarantee. That happens on 166 of the 418 pairs (39.2% of all 424
   runs 5 trials.
 - **This changed on 26 December 2026.** With the earlier fallback CANDOR averaged 3.67 more SWAPs than SABRE and 2.53
   more than t|ket⟩, all of it on fallback rows ([analysis](docs/FALLBACK_ANALYSIS.md)).
-- **The noise-weighted cost is not what produces the gain.** Switched off (β = 0), the lead over t|ket⟩ on QAOA is
-  the same size. In a pre-registered test the cost raised predicted success by 0.0019 [+0.0007, +0.0039] where
+- **The noise-weighted cost is not what produces the gain.** With the noise term switched off (β = 0) the lead over
+  t|ket⟩ on QAOA is no smaller: 5.61 SWAPs on average against 4.73. In a pre-registered test the cost raised predicted success by 0.0019 [+0.0007, +0.0039] where
   both searches finish, and gave no detectable benefit over all rows
   ([experiment](docs/COST_FUNCTION_EXPERIMENT.md), run with the earlier fallback).
 - **Depth improves on QAOA only:** 5.9 fewer layers than SABRE on average [−6.75, −5.08]. On random circuits CANDOR
@@ -435,6 +435,7 @@ the hardware executes). CANDOR against SABRE L0:
 | QAOA-6 | **10** | 13 | **17** | 25 |
 | QFT-6 | **33** | **33** | **48** | 51 |
 | GHZ-8 | **7** | **7** | **7** | **7** |
+| QAOA-8 | **12** | 16 | **22** | 32 |
 | Random-8 | **11** | 13 | **20** | 23 |
 | QAOA-10 ⚠️ | **18** | 22 | **36** | 47 |
 
@@ -563,8 +564,8 @@ Standard Qiskit `SabreSwap` evaluates candidate SWAPs using a **topological dist
 $$\text{Cost}_{\text{SABRE}}(SWAP) = \frac{1}{|F|} \sum_{g \in F} \text{dist}(\pi'(g.q_1), \pi'(g.q_2)) + W \cdot \frac{1}{|E|} \sum_{g \in E} \text{dist}(\pi'(g.q_1), \pi'(g.q_2))$$
 
 Notice that $\text{Cost}_{\text{SABRE}}$ is **completely blind to physical coupler calibration errors** $\varepsilon(u, v)$. On real superconducting quantum processors, coupler calibration errors vary significantly (the spread below is from the Brisbane snapshot, which carries measured errors; the Kyoto snapshot does not — see Supported Hardware Topologies):
-- High-fidelity couplers: $\varepsilon \approx 0.5\% - 0.8\%$
-- Degraded / hotspot couplers: $\varepsilon \approx 3.0\% - 5.5\%$ (or fabrication defects)
+- Typical couplers: half of the 144 couplers lie between 0.6% and 1.4%
+- Degraded couplers: 11 exceed 3%, and one reports 99.9%, which marks it as unusable
 
 Because `SabreSwap` optimizes purely for graph distance, it frequently routes qubits across defective or noisy couplers if doing so saves a single graph hop.
 
@@ -819,13 +820,11 @@ was checked rather than assumed: `reproduce.sh` was run three times in successio
 17 result columns across all 70 rows were identical each time, BFS included. The file has since
 grown to 84 rows, with those 70 unchanged (D-51).
 
-`runtime_s` and `mem_kb` do vary — they measure the machine, not the routing. Over the
-three runs the largest spreads were **8.34 s of wall clock** on the `qaoa_6` BFS row and
-235 KB of peak memory on one A\* row. Neither column feeds any claim in this README, and
-the size of that timing spread is itself a reason not to quote runtimes precisely.
+`runtime_s` and `mem_kb` do vary — they measure the machine, not the routing. The three
+runs differed by seconds on the slowest rows. Neither column feeds any claim in this README.
 
 **Timing and memory come from separate passes** (`K-12`). `tracemalloc` inflated the
-runtime of search-heavy rows by **4–8x**, so one pass cannot report an honest runtime and
+runtime of search-heavy rows by **4–8x** when it was measured (`docs/DECISIONS.md` D-26), so one pass cannot report an honest runtime and
 an honest peak memory at once. `--profile both` (the default) runs the suite twice:
 `runtime_s` comes from an untraced pass, `mem_kb` from a traced one, and every row records
 `timing_source`. Every `runtime_s` published before this change is a traced number and
