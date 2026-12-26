@@ -741,6 +741,7 @@ candor/
 ├── run_benchmarks.py                   # CLI batch benchmark runner
 ├── requirements.txt                    # Direct dependencies, pinned to the lock file
 ├── requirements.lock.txt               # Fully resolved environment lock
+├── requirements-dev.txt                # Extra packages for the t|ket⟩ columns and the exact layouts
 ├── results.csv                         # ⚠️ SUPERSEDED pilot file — not the headline numbers
 ├── .gitignore                          # Git ignore specification
 └── README.md                           # Official project documentation
@@ -773,6 +774,12 @@ in, install the lock instead:
 python -m venv .venv-pinned
 .venv-pinned/Scripts/activate      # Windows; use bin/activate on Linux/macOS
 pip install -r requirements.lock.txt
+```
+
+The t|ket⟩ columns need `pytket`, which `reproduce.sh` does not use. Add it with:
+
+```bash
+pip install -r requirements.lock.txt -r requirements-dev.txt
 ```
 
 Qiskit is pinned to **2.x**. The comparison depends on it: Qiskit 1.x still ships

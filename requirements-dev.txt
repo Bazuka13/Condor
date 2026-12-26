@@ -1,0 +1,19 @@
+# Extra packages for the comparisons that need them. Install after requirements.lock.txt:
+#
+#   pip install -r requirements.lock.txt -r requirements-dev.txt
+#
+# They are not in the lock file because reproduce.sh checks that its environment matches the lock
+# exactly, and nothing in reproduce.sh needs them. Without them the t|ket> tests are skipped.
+
+# t|ket> columns: scripts/run_fairness.py, run_expanded_matrix.py, freeze_comparison.py, tests/test_tket_baseline.py
+pytket==2.18.6
+graphviz==0.21
+lark==1.3.1
+mpmath==1.3.0
+qwasm==1.0.1
+sympy==1.14.0
+
+# Exact layouts of docs/OPTIMALITY_CHECK.md: scripts/verify_optimality.py
+mqt-qmap==3.11.0
+mqt-core==3.11.0
+nanobind-backend==1.0.0

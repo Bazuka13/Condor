@@ -44,3 +44,20 @@ checked at submission and execution.
 Each has a test and a success criterion.
 
 Freeze (4 January 2027) locks v0.1-results; changes go to v0.2.
+
+---
+
+## Update, 26 December 2026: what the freeze locks
+
+The line above is out of date and is kept as the original plan. **The freeze of 4 January 2027 locks `v0.2-results`,
+not `v0.1-results`.** The new fallback changed the results, so there is no v0.1 results freeze. `v0.1-baseline` stays as
+the tag of the starting point. The prepared freeze is [FREEZE_v0.2.md](FREEZE_v0.2.md); the owner sets the tag.
+Changes after it go to v0.3.
+
+| Item | Status |
+|---|---|
+| B. SABRE comparison | Run: `results/sabre_matrix/`, and with t\|ket⟩ in `docs/EXPANDED_SAMPLE.md` |
+| C and C6. New circuits and hardware | Pre-registered and dry-run (`docs/HARDWARE_PREREG_V3.md`); not sent |
+| C1. Noise-aware admissible heuristic | Done and tested; not the default (`docs/C1_RESULT.md`) |
+| C4. Better fallback | Done differently: finish the 100 most advanced states (`docs/FALLBACK_EXPERIMENT.md`) |
+| C2, C3, C5. Fidelity cost, readout, idle decoherence | Not done; future work |

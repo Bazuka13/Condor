@@ -104,6 +104,13 @@ def test_direct_dependency_versions_match_the_lockfile(
     )
 
 
+def test_dev_extras_are_pinned_and_stay_out_of_the_lock(locked_deps: Dict[str, str]) -> None:
+    """requirements-dev.txt adds packages and never changes a locked version."""
+    extras = _parse(REPO_ROOT / "requirements-dev.txt")
+    assert "pytket" in extras and "mqt-qmap" in extras
+    assert not set(extras) & set(locked_deps)
+
+
 def test_qiskit_is_pinned_to_2x(direct_deps: Dict[str, str]) -> None:
     """Qiskit 1.x still has StochasticSwap; CANDOR's naming assumes 2.x (K-8).
 
